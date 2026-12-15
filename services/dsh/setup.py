@@ -109,6 +109,33 @@ def describe():
     return {'endpoint':saved.get('endpoint','http://127.0.0.1:3080'),'home':saved.get('home',os.environ.get('DSH_HOME',str(Path.home()/'.dsh'))),'configured':bool(saved),'supportedDsh':'0.1.5-rc.1','version':VERSION}
 
 
+def bind_windows_browser(bundle, modules, app_modules):
+    """Reuse the pinned CLI modules without creating per-plugin NTFS junctions."""
+    imports = {
+        '@deepseek-ai/schemastery': (modules, '3.18.2', 'lib/index.mjs', 'z'),
+        '@deepseek-ai/dsh-tools': (modules, '0.1.5-rc.1', 'lib/index.js', '{ defineTool }'),
+        'ws': (app_modules, '8.21.3', 'wrapper.mjs', '{ WebSocketServer }'),
+    }
+    source = bundle.read_text(encoding='utf-8')
+    expected = {f'import {spec} from "{name}";' for name, (_, _, _, spec) in imports.items()}
+    external = [line for line in source.splitlines()
+                if line.startswith('import ') and ' from "node:' not in line]
+    if len(external) != len(expected) or set(external) != expected:
+        raise ValueError('Browser imports changed. Check the packaged integration before installing.')
+    for name, (directory, version, relative, spec) in imports.items():
+        package = directory / name
+        manifest = json.loads((package / 'package.json').read_text(encoding='utf-8'))
+        exports = manifest.get('exports', {}).get('.', {})
+        entry = package / relative
+        if (manifest.get('name') != name or manifest.get('version') != version
+                or exports.get('import', exports.get('default')) != './' + relative
+                or not entry.is_file() or entry.resolve() != package.resolve() / relative):
+            raise ValueError(f'Unexpected Browser dependency or entry point for {name}.')
+        source = source.replace(f'import {spec} from "{name}";',
+                                f'import {spec} from {json.dumps(entry.as_uri())};', 1)
+    bundle.write_text(source, encoding='utf-8')
+
+
 def modules_directory(cli):
     """Support both global CLI installs and npm's project-level hoisting."""
     required={'@deepseek-ai/dsh-base':'0.1.5-rc.1','@deepseek-ai/dsh-tools':'0.1.5-rc.1','@deepseek-ai/schemastery':'3.18.2'}
@@ -240,9 +267,12 @@ class Setup:
             plugin=stage/'browser';(plugin/'dist').mkdir(parents=True)
             shutil.copy2(ROOT/'apps/browser/plugin/dist/index.js',plugin/'dist/index.js')
             shutil.copy2(ROOT/'apps/browser/plugin/package.json',plugin/'package.json')
-            dependency=plugin/'node_modules';(dependency/'@deepseek-ai').mkdir(parents=True)
-            for name in ('dsh-tools','schemastery'):link_directory(dependency/'@deepseek-ai'/name,Path(p['modules'])/'@deepseek-ai'/name)
-            link_directory(dependency/'ws',ROOT/'node_modules/ws')
+            if sys.platform == 'win32':
+                bind_windows_browser(plugin/'dist/index.js', Path(p['modules']), ROOT/'node_modules')
+            else:
+                dependency=plugin/'node_modules';(dependency/'@deepseek-ai').mkdir(parents=True)
+                for name in ('dsh-tools','schemastery'):link_directory(dependency/'@deepseek-ai'/name,Path(p['modules'])/'@deepseek-ai'/name)
+                link_directory(dependency/'ws',ROOT/'node_modules/ws')
             if previous:
                 old_target=profile/('augmentor-product.before-'+uuid.uuid4().hex);target.rename(old_target)
                 for old_path,value in old_presets.items():atomic(old_target/'presets'/old_path.parent.name/old_path.name,value)

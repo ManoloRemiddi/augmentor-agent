@@ -132,6 +132,11 @@ jobs:
         if: ${{ !cancelled() && steps.dsh.outcome == 'success' }}
         run: |
           & outputs/payload/python/python.exe -I -Xutf8 -B scripts/stage-windows-application.py --root outputs/payload --arch ${{ matrix.arch }}
+      - name: Check Browser installation under RedirectionGuard
+        if: ${{ !cancelled() && steps.application.outcome == 'success' }}
+        run: |
+          & outputs/payload/python/python.exe -I -Xutf8 -B scripts/windows-browser-staging-proof.py outputs/payload
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
       - name: Verify bounded source-recovery observation
         if: ${{ !cancelled() && steps.application.outcome == 'success' }}
         run: |
