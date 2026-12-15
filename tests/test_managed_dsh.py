@@ -49,6 +49,20 @@ class ManagedDshTests(unittest.TestCase):
             agent=self.agent, manager_type='fixture', complete=self.complete,
             voice_initializer=self.voice, probe=self.probe)
 
+    def test_blocked_windows_junction_explains_retry_without_starting_service(self):
+        blocked = OSError('private diagnostic')
+        blocked.winerror = 448
+        with patch.object(managed, 'link_directory', side_effect=blocked):
+            for _ in range(2):
+                with self.assertRaisesRegex(ValueError, 'node_modules.*WinError 448') as caught:
+                    self.provision()
+                self.assertNotIn('private diagnostic', str(caught.exception))
+        self.bootstrap.assert_not_called()
+        self.assertFalse(self.agent.loaded())
+        with patch.object(managed, 'link_directory', side_effect=PermissionError()):
+            with self.assertRaises(PermissionError):
+                self.provision()
+
     def test_native_profile_links_engine_setup_and_lost_ack_retry(self):
         self.assertTrue(self.provision()['saved']); self.probe.assert_not_called()
         self.assertEqual((self.state/'home/profiles/web/node_modules').resolve(), (self.root/'dsh/node_modules').resolve())
