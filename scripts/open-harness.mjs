@@ -1,6 +1,6 @@
 // Copyright © 2026 Manolo Remiddi · SPDX-License-Identifier: LicenseRef-Augmentor-MIT-Resale-1.0
 // Open an inspection client of the already running Pi owner. Never start inference.
-import net from 'node:net';
+import {localConnect} from '../dist/platform/src/transport.js';
 import {spawn} from 'node:child_process';
 import {once} from 'node:events';
 import {randomUUID} from 'node:crypto';
@@ -10,7 +10,7 @@ const args=process.argv.slice(2),print=args.includes('--print-url'),index=args.i
 const sessionId=index>=0?identifier(args[index+1]):undefined;
 const expected=new Set(['--print-url','--session',...(sessionId?[sessionId]:[])]);
 if(args.some(arg=>!expected.has(arg)))throw Error('Use --session ID and/or --print-url');
-const socket=net.createConnection(paths().socket);socket.setEncoding('utf8');
+const socket=localConnect(paths().socket);socket.setEncoding('utf8');
 socket.setTimeout(10000,()=>socket.destroy(Error('Pi owner did not respond. Open the tested runtime profile first.')));
 const pending=new Map();let buffer='';
 socket.on('error',error=>{for(const item of pending.values())item.reject(error);pending.clear();});

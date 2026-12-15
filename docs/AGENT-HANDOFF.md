@@ -1,5 +1,9 @@
 <!-- Copyright © 2026 Manolo Remiddi · SPDX-License-Identifier: LicenseRef-Augmentor-MIT-Resale-1.0 -->
 
+## Windows Harness launcher, 15 December 2026
+
+The original open-harness command returned ENOENT on a live Windows x64 Pi session. The launcher now uses the shared owner transport, including the authenticated Windows relay. The new launcher test passed on Windows and Linux. A physical Windows browser session opened and answered a local model prompt after a host restart. This was an isolated source preview with a separately started memory service. It does not qualify a Windows Pi installer or replace the public Desktop backend.
+
 [October 21 telemetry safeguards](TELEMETRY-AUDIT-2026-10-21.md): the running Linux
 memory container now disables Hugging Face/OTel reporting and loads cached models
 offline, retaining its image/data/model/resource contract and stopped rollback.
