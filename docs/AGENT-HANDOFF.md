@@ -12,6 +12,17 @@ Based on 744ca021. Both regressions reproduced before the change. Linux passed 4
 
 Against 744ca021, grouped catalogs raised a TypeError when scaling a list item. Group headings now take their font scale from the picker. On Linux with PySide6 6.8.2.1 the actual offscreen Desktop preview opened, filtered and selected a fixture model ten times. The 36 window, scale and catalog tests passed. Windows packaging and real provider connections require separate qualification. No installer changed.
 
+## Windows managed runtime diagnostic (related to issue 58)
+
+A separate managed setup path still needs its profile junction. On Windows 11 x64,
+the candidate managed module loaded with the 39e69c59 installer reported WinError
+448 on both attempts under process-only RedirectionGuard. Normal setup reached
+readiness twice and a local model returned the exact requested answer. Existing
+DSH fingerprints matched. The diagnostic does not change module resolution.
+Removing the junction loses plugins. Checking only its destination still leaves
+Node blocked. A physical copy worked in isolation but needs update, integrity,
+rollback and removal tests before adoption. Keep the issue open.
+
 ## Windows Browser staging under RedirectionGuard (issue 58)
 
 The Windows integration installer binds the staged Browser bundle to the three pinned ESM entries in the selected DSH and application directories. This keeps the original module instances and avoids creating junctions in the plugin. A changed import signature, dependency version or entry point requires review. If the selected installation moves, rerun setup. The product records hashes after binding. Linux and Mac staging are unchanged.

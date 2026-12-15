@@ -163,7 +163,16 @@ def provision(root, state, request, *, agent, manager_type, complete=None, voice
         profile = home/'profiles/web'; create_directory(profile)
         private_directory(profile)
         modules = profile/'node_modules'; expected_modules = root/'dsh/node_modules'
-        link_directory(modules, expected_modules)
+        try:
+            link_directory(modules, expected_modules)
+        except OSError as error:
+            if getattr(error, 'winerror', None) != 448:
+                raise
+            raise ValueError(
+                'Windows blocked the managed runtime’s node_modules junction (WinError 448). '
+                'Keep Windows protections enabled. Use an existing DSH connection or report '
+                'this error with your Windows build and Augmentor version.'
+            ) from None
         # First-party web bundles are already prepared inside the app; never
         # invoke npm or download a second DSH during customer installation.
         if not (profile/'package.json').exists():

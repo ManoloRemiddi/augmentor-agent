@@ -7,6 +7,17 @@ private browser/runtime. Preview 1 remains historical and does not include Handy
 See [the source, checksums and qualification](HANDY-DOWNLOADS-2026-10-05.md).
 Physical microphone and cross-application typing acceptance remain separate.
 
+### Managed runtime setup and WinError 448
+
+Windows can block the directory junction that connects the managed profile to
+the bundled packages. Retrying under the same policy may repeat the error.
+Keep Windows protections enabled. If you already have a compatible DSH service,
+choose **Use existing DSH instead**. Otherwise include your Windows build and
+Augmentor version in [issue 58](https://github.com/ManoloRemiddi/augmentor-agent/issues/58).
+Omit credentials and private configuration. The specific managed setup message
+is a source change after preview 3. Earlier builds can show a generic failure.
+
+
 Windows preview 3. Windows 11 **25H2 or later**, build 26200 or later.
 Choose **x64** for Intel/AMD PCs or **ARM64** for Windows on ARM.
 Find your processor type in Settings → System → About → System type.
