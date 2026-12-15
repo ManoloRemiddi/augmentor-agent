@@ -3,7 +3,7 @@
 ## Cross-platform qualification, 16 December 2026
 
 Local integration based on 47194049 combines the Harness draft and main. Keep
-the candidate private until release qualification finishes. Linux exercised
+installers out of public releases until qualification finishes. Linux exercised
 sealed cold launch, occupied ports, crash recovery, stable restart and forced
 origin changes in disposable profiles. Browser checks cover fresh AH selection
 and preservation of older DSH profiles. Two builds with different temporary
@@ -26,6 +26,13 @@ Handy broker passed its shortcut and lifecycle proof without microphone input.
 The deployment and packaging scripts now require both session prompts and
 product metadata. Keep config/agent-persona.md and config/browser-recovery.md
 in the staged application even when assembling a local test copy.
+
+At 7bb25484 the Linux Node suite passed 2212 with 39 skips and the
+native suite passed 1350 with 48 skips. Two traced Pi privacy tests connected
+only over loopback. The Mac passed 74 focused Qt tests. Windows used a
+disposable application copy with bundled runtimes. Qualify actual installers,
+upgrades, reboot recovery and packaged network behavior separately. Managed
+DSH setup under Windows RedirectionGuard still has issue #58.
 
 ## Pi browser resubscription
 
