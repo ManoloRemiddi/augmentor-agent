@@ -3,6 +3,7 @@
 export const RELEASE = {
   "version": "0.2.13",
   "channel": "preview",
+  "spokenReplies": false,
   "protocols": {
     "product": "augmentor/1",
     "pi": "augmentor-pi/1",

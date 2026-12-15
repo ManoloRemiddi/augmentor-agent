@@ -10,12 +10,32 @@ from augmentor_linux.controller import Controller
 from augmentor_linux.voice import VoiceDialog
 
 
+class TextReplyTests(unittest.TestCase):
+    def test_existing_voice_preference_does_not_start_or_display_speech(self):
+        from augmentor_linux.window import Window
+        app=QApplication.instance() or QApplication([])
+        window=Window()
+        self.assertTrue(window.voice_button.isHidden())
+        self.addCleanup(window.close)
+        window.preferences.values['resonant_voice']=True
+        window.update_controls()
+        self.assertTrue(window.voice_button.isHidden())
+        self.assertFalse(window.voice_status_timer.isActive())
+        with patch.object(window,'open_voice') as opened:
+            window.request_voice()
+            window.voice_pressed()
+            opened.assert_not_called()
+        self.assertTrue(window.preferences.values['resonant_voice'])
+
+
 class VoiceTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.app = QApplication.instance() or QApplication([])
 
     def setUp(self):
+        enabled=patch('augmentor_linux.window.SPOKEN_REPLIES',True)
+        enabled.start();self.addCleanup(enabled.stop)
         patcher=patch('augmentor_linux.voice_input.EarlyVoiceInput._open',lambda self:None)
         patcher.start();self.addCleanup(patcher.stop)
 

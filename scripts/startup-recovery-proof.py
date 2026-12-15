@@ -36,7 +36,7 @@ def wait_ready(config, old_pid=None):
     while time.monotonic()-start < 90:
         value = status()
         if value and value['pid'] != old_pid and value.get('online') and not value.get('sessionRestoreError'):
-            assert value['buildRoot'] == config['root'] and value['voiceAvailable'] and value['modelReady'], value
+            assert value['buildRoot'] == config['root'] and value['voiceAvailable'] is False and value['modelReady'], value
             return round(time.monotonic()-start, 2), value
         time.sleep(.25)
     raise RuntimeError('Installed desktop failed to reconnect within 90 seconds.')
@@ -69,7 +69,7 @@ def main():
         # Only the desktop starts: its cold connection check must start DSH.
         systemctl('start','augmentor-desktop.service')
         seconds,current=wait_ready(config,old);result['coldStartupSeconds']=seconds
-        print('PASS: desktop cold start brought its managed DSH service online, with voice controls.',flush=True)
+        print('PASS: desktop cold start brought its managed DSH service online, with spoken replies paused.',flush=True)
         idle();pid=systemctl('show',service,'-p','MainPID','--value')
         systemctl('stop',service)
         deadline=time.monotonic()+90
@@ -89,7 +89,7 @@ def main():
         assert status()['pid']==pid
         subprocess.run([str(Path.home()/'.local/bin/augmentor-recover')],check=True,timeout=120)
         assert hashlib.sha256(pointer.read_bytes()).hexdigest()==before, 'Saved chat/model pointer changed'
-        result.update(autostartIdempotent=True, manualRecovery=True, savedChatAndModelPreserved=True, voiceControls=True, modelRequests=0)
+        result.update(autostartIdempotent=True, manualRecovery=True, savedChatAndModelPreserved=True, voiceControls=False, modelRequests=0)
         output=Path(os.environ.get('XDG_STATE_HOME',Path.home()/'.local/state'))/'augmentor-recovery/startup-proof.json'
         output.write_text(json.dumps(result,indent=2)+'\n');output.chmod(0o600)
         print(json.dumps(result),flush=True)

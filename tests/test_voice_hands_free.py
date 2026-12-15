@@ -45,6 +45,8 @@ class HandsFreeTests(unittest.TestCase):
     def setUpClass(cls):cls.app=QApplication.instance() or QApplication([])
 
     def setUp(self):
+        enabled=patch('augmentor_linux.window.SPOKEN_REPLIES',True)
+        enabled.start();self.addCleanup(enabled.stop)
         patcher=patch('augmentor_linux.voice_input.EarlyVoiceInput._open',lambda self:None)
         patcher.start();self.addCleanup(patcher.stop)
 

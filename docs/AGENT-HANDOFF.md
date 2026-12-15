@@ -20,6 +20,13 @@ Seventeen Windows registration and supervisor checks passed. The real Qt
 window returned five correct replies with a local model. All packaged builds
 still need installation and upgrade checks. See [client scope](AH-DESKTOP-BROWSER.md).
 
+A second Windows run with a saved speech preference returned five correct
+text replies. Verify visibility before the first controls update. The packaged
+Handy broker passed its shortcut and lifecycle proof without microphone input.
+The deployment and packaging scripts now require both session prompts and
+product metadata. Keep config/agent-persona.md and config/browser-recovery.md
+in the staged application even when assembling a local test copy.
+
 ## Pi browser resubscription
 
 The earlier lost-watch report below now has a focused repair. The Windows x64

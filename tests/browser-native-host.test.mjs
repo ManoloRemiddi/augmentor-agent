@@ -14,8 +14,11 @@ test('native host serves shared prompts before harness selection, with both engi
  const blocked=await call('harness.select',{harness:'pi'});assert(blocked.error);
  assert.equal(existsSync(env.AUGMENTOR_SHARED_DATA),false,'Incompatible clients must not start the service or write data');
  const hello=await call('augmentor/handshake',{protocol:'augmentor/1',version:RELEASE.version});assert.equal(hello.result.version,RELEASE.version);
+ const paused=async()=>assert.equal((await call('augmentor/voice/start',{})).error.code,'UNAVAILABLE')
+ await paused()
  const saved=await call('augmentor/prompts',{action:'save',name:'independent',content:'[clipboard]'});assert.equal(saved.result.library.prompts[0].name,'independent');assert.equal(existsSync(join(directory,'pi/host.sock')),false);
  const selected=await call('harness.select',{harness:'pi'});assert.equal(selected.result.protocol,'augmentor/1');
+ await paused()
  const read=await call('augmentor/prompts',{action:'list'});assert.deepEqual(read.result.library,saved.result.library);assert.equal(existsSync(join(directory,'pi/host.sock')),false);
  Object.assign(process.env,{AUGMENTOR_SHARED_STATE:env.AUGMENTOR_SHARED_STATE,AUGMENTOR_SHARED_DATA:env.AUGMENTOR_SHARED_DATA});const pid=(await promptCall('host.describe')).pid;t.after(()=>process.kill(pid));
 });

@@ -1,3 +1,4 @@
+from . import SPOKEN_REPLIES
 from .surface_design import SURFACE
 # Copyright © 2026 Manolo Remiddi · SPDX-License-Identifier: LicenseRef-Augmentor-MIT-Resale-1.0
 """Native Augmentor surface with independent conversation and circular activity layouts."""
@@ -67,7 +68,7 @@ class Window(QWidget):
         self.voice_status_check=False
         if preview:self.preferences.values['ui_scale']=self.ui_scale.base
         initialize_voice_profile = None
-        if not preview and current_name()!='main':
+        if SPOKEN_REPLIES and not preview and current_name()!='main':
             # Materialize the independent voice profile at first open, not
             # when the user eventually visits Voice settings. No microphone.
             from .voice_settings import voice_request
@@ -165,6 +166,7 @@ class Window(QWidget):
         self.connection_dot=QLabel('●');self.connection_dot.setToolTip('Connecting to the harness');scaled(self.connection_dot).setFixedWidth(12);footer.addWidget(self.connection_dot)
         self.voice_dialog=None
         self.voice_button=VoiceButton(self)
+        if not SPOKEN_REPLIES:self.voice_button.hide()
         self.voice_button.pressed.connect(self.voice_pressed)
         self.voice_button.hands_free_requested.connect(self.start_gesture_hands_free)
         self.voice_button.hold_started.connect(self.begin_voice)
@@ -196,7 +198,7 @@ class Window(QWidget):
         self.restore_placement()
         self.voice_status_timer=QTimer(self);self.voice_status_timer.setInterval(15000)
         self.voice_status_timer.timeout.connect(self.check_voice_configuration)
-        if not preview:
+        if SPOKEN_REPLIES and not preview:
             self.voice_status_timer.start();QTimer.singleShot(0,self.check_voice_configuration)
         self.touch_layout=None
         if os.environ.get('AUGMENTOR_TOUCH_MODE')=='1':
@@ -350,6 +352,7 @@ class Window(QWidget):
         self.update_controls()
 
     def request_voice(self):
+        if not SPOKEN_REPLIES:return
         self.bring_forward()
         if self.compact:self.toggle_compact()
         remaining=[120]
@@ -366,6 +369,7 @@ class Window(QWidget):
         return (self.voice_gesture_mode or self.preferences.values.get('voice_mode','manual'))=='hands-free'
 
     def check_voice_configuration(self):
+        if not SPOKEN_REPLIES:return
         if self.voice_status_check or self.voice_dialog or self.voice_opening or getattr(self,'voice_settings_jobs',0):return
         if not self.controller or self.controller.closed or self.maintenance.phase()!='ready':return
         from .maintenance import MaintenanceBusy
@@ -383,6 +387,7 @@ class Window(QWidget):
         return bool(self.preferences.persistent and (not self.voice_configuration or not self.voice_configuration.get('configured')))
 
     def start_gesture_hands_free(self):
+        if not SPOKEN_REPLIES:return
         # A mode gesture cancels an unfinished manual hold; releasing the same
         # pointer must neither submit that hold nor stop the new conversation.
         if not self.voice_opening:self.close_voice_panel()
@@ -392,6 +397,7 @@ class Window(QWidget):
         self.update_controls()
 
     def prepare_voice_input(self):
+        if not SPOKEN_REPLIES:return
         if self.voice_input:return
         from .voice_input import EarlyVoiceInput
         capture=EarlyVoiceInput(self);self.voice_input=capture
@@ -412,6 +418,7 @@ class Window(QWidget):
             self.voice_button.hands_free=self.voice_is_hands_free()
 
     def voice_pressed(self):
+        if not SPOKEN_REPLIES:return
         self.refresh_voice_preferences()
         if self.voice_needs_setup():
             from .voice_settings import VoiceSettingsDialog
@@ -431,6 +438,7 @@ class Window(QWidget):
         else:self.open_voice()
 
     def begin_voice(self):
+        if not SPOKEN_REPLIES:return
         if self.voice_is_hands_free():return
         if self.voice_button.holding and self.voice_dialog and self.voice_dialog.can_record:
             self.voice_dialog.begin()
@@ -474,6 +482,7 @@ class Window(QWidget):
         self.update_controls()
 
     def open_voice(self):
+        if not SPOKEN_REPLIES:return
         if getattr(getattr(self,'preferences',None),'persistent',False):self.refresh_voice_preferences()
         if not self.preferences.values.get('resonant_voice',True):
             self.set_status('Enable Voice in Settings to use the microphone.');return
@@ -556,7 +565,7 @@ class Window(QWidget):
         if self.composer.improving and (not self.controller or self.controller.running or not self.controller.online or self.read_only):self.composer.cancel_improvement()
         self.voice_button.hands_free=self.voice_is_hands_free()
         self.voice_button.refresh_tip()
-        self.voice_button.setVisible(self.preferences.values.get('resonant_voice',True))
+        self.voice_button.setVisible(SPOKEN_REPLIES and self.preferences.values.get('resonant_voice',True))
         if not self.voice_dialog and not self.voice_opening and self.voice_needs_setup():self.voice_button.set_state('needs-setup')
         elif self.voice_button.state=='needs-setup':self.voice_button.set_state('off')
         cloud=(self.voice_configuration or {}).get('provider')=='openai-live'
@@ -1747,7 +1756,7 @@ def _main(startup=None):
                         'sessionRestoreError':controller.session_restore_error if controller else '',
                         'buildRoot':str(Path(__file__).resolve().parents[3]),
                         'uiScale':window.ui_scale.percent, 'uiMetricFactor':window.ui_scale.factor, 'devicePixelRatio':window.devicePixelRatioF(),
-                        'voiceAvailable':hasattr(window, 'voice_button'),
+                        'voiceAvailable':SPOKEN_REPLIES and hasattr(window, 'voice_button'),
                         'voiceTiming':dict(window.voice_dialog.timings) if window.voice_dialog else None,
                         'voiceBufferStarvations':window.voice_dialog.playback_buffer.starvations if window.voice_dialog else 0,
                         'voiceOutputUnderflows':window.voice_dialog.output_underflows if window.voice_dialog else 0}).encode()+b'\n')

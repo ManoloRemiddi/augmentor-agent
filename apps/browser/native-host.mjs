@@ -62,6 +62,10 @@ function childSend(value){const body=Buffer.from(JSON.stringify(value)),head=Buf
 readFrames(process.stdin,first=>{
     if(closing)return
     if(maintenance.receive(first))return
+    if(!RELEASE.spokenReplies && workspaceProfile?.sdkProtocol!==SDK_PROTOCOL && typeof first.method==='string' && first.method.startsWith('augmentor/voice/')){
+      reply({id:first.id,error:{code:'UNAVAILABLE',message:'Spoken replies are paused. Use Handy dictation for text input.'}})
+      return
+    }
     if(first.method!==undefined&&maintenance.paused){reply({id:first.id,error:{message:'Augmentor maintenance is in progress. This request was not started.'}});return}
     if(child){
       if(first.id!==undefined){if(first.method!==undefined)childRequests.add(first.id);else childActions.delete(first.id)}

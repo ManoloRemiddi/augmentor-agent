@@ -9,6 +9,7 @@ from PySide6.QtGui import QColor, QIcon, QPalette, QPainter, QPainterPath, QImag
 from PySide6.QtWidgets import (QWidget, QVBoxLayout, QHBoxLayout, QLabel,
     QPushButton, QLineEdit, QComboBox, QPlainTextEdit, QTextBrowser, QTabWidget,
     QScrollArea, QStackedLayout, QFileDialog, QCheckBox, QSizePolicy, QLayout, QGridLayout, QBoxLayout, QTextEdit, QAbstractSpinBox, QFormLayout, QListWidget, QStyle, QStyleOptionButton)
+from . import SPOKEN_REPLIES
 from .ui_scale import scaled, px, factor
 from .voice_button import paint_energy_ring
 from .settings_icons import settings_icon
@@ -145,6 +146,7 @@ class SettingsPanel(QWidget):
         self.update_activity()
         navigation = QHBoxLayout(); scaled(navigation).setSpacing(4); scaled(navigation).setContentsMargins(12,0,12,0); self.nav = {}
         for text, page in [('Agent','agent'),('Look','appearance'),('Voice','voice'),('More','all')]:
+            if page=='voice' and not SPOKEN_REPLIES:continue
             button = QPushButton(text); button.setAutoDefault(False); button.setIcon(settings_icon({'agent':'memory','appearance':'appearance','voice':'voice','all':'harness'}[page],window.accent)); button.setCheckable(True); button.setAccessibleName(text+' settings')
             scaled(button).setStyleSheet('padding:7px 4px;font-size:12px;'); scaled(button).setIconSize(QSize(14,14))
             button.setProperty('settingsIconName',{'agent':'memory','appearance':'appearance','voice':'voice','all':'harness'}[page])
@@ -440,6 +442,7 @@ class SettingsPanel(QWidget):
         return self.open_personal_voice()
 
     def open_personal_voice(self):
+        if not SPOKEN_REPLIES:return
         from .voice_settings import VoiceSettingsDialog
         self.open_editor('Voice',lambda:VoiceSettingsDialog(self.owner))
 

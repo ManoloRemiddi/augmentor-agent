@@ -40,7 +40,8 @@ class VoiceSettingsTests(unittest.TestCase):
         window=Window(preview=True);dialog=SettingsDialog(window)
         buttons=dialog.findChildren(QPushButton)
         labelled=[b for b in buttons if b.text() in ('Voice','Connect DSH','Recover connection','Save','Colours && visual effects','Prompt library','Memory','Support report','Done')]
-        self.assertEqual(len(labelled),10)
+        self.assertNotIn('Voice',[b.text() for b in buttons])
+        self.assertEqual(len(labelled),9)
         self.assertTrue(all(not b.icon().isNull() for b in labelled))
         dialog.close();window.close()
 

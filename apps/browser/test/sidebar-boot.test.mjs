@@ -14,8 +14,8 @@ try{
  await import(pathToFileURL(root+'/apps/browser/extension/sidepanel.js'));await new Promise(r=>setTimeout(r,200));
  const d=dom.window.document;const errors=[...d.querySelectorAll('.err')].map(x=>x.textContent);if(errors.length)throw Error(errors.join('\n'));
  if(d.querySelector('#model-label').textContent!=='Fixture model')throw Error('Model did not populate');
- if(!d.querySelector('.voice-drawing'))throw Error('Native contour did not mount');
- console.log('Complete sidebar entrypoint boots; model and native voice SVG present; no UI errors.');
+ if(d.querySelector('.voice-drawing'))throw Error('Paused voice control mounted');
+ console.log('Complete sidebar entrypoint boots; model present and spoken replies paused; no UI errors.');
  const input=d.querySelector('#input');input.focus();input.value='/news';input.setSelectionRange(5,5);input.dispatchEvent(new dom.window.Event('input'));
  await new Promise(r=>setTimeout(r,10));
  const enter=()=>input.dispatchEvent(new dom.window.KeyboardEvent('keydown',{key:'Enter',bubbles:true,cancelable:true}));

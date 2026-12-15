@@ -45,7 +45,8 @@ class AgentSettingsTests(unittest.TestCase):
     def test_more_opens_index_with_retained_categories_and_no_footer_entry(self):
         QTest.mouseClick(self.dialog.nav['all'],Qt.MouseButton.LeftButton); self.app.processEvents()
         self.assertIs(self.dialog.stack.currentWidget(),self.dialog.pages['all'])
-        self.assertEqual([b.text() for b in self.dialog.nav.values()],['Agent','Look','Voice','More'])
+        self.assertEqual([b.text() for b in self.dialog.nav.values()],['Agent','Look','More'])
+        self.assertTrue(any('Handy' in b.text() for b in self.dialog.findChildren(QPushButton)))
         self.assertFalse(any(b.text()=='All settings' for b in self.dialog.findChildren(QPushButton)))
         for page in ['conversation','connections','advanced']:
             self.dialog.show_page(page); self.assertIs(self.dialog.stack.currentWidget(),self.dialog.pages[page])

@@ -9,6 +9,9 @@ from PySide6.QtCore import Qt
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication
 from augmentor_linux.controller import Controller
+# Exercise the retained speech implementation only in this synthetic audio process.
+import augmentor_linux.window as native_window
+native_window.SPOKEN_REPLIES = True
 from augmentor_linux.window import Window
 
 app = QApplication([])

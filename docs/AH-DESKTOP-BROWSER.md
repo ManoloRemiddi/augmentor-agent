@@ -4,6 +4,13 @@
 
 # Select Augmentor Harness in Desktop and Browser
 
+The current candidate uses Handy for dictation and returns text. It preserves
+saved speech preferences while spoken replies are paused. Desktop hides the
+voice control before first display and skips voice polling. Browser suppresses
+the voice UI and rejects old voice requests in the native host. Explicit SDK
+profiles keep their own policies. Earlier voice results below describe past
+builds. Legacy managed DSH can still start a voice dependency.
+
 Desktop **Settings → More → Connections & Home → Agent engine** and Browser
 **Settings → Harnesses → Browser harness** offer **Augmentor Harness** (`ah`),
 **DSH**, the retained **Pi (legacy profile)** and Codex development integration.

@@ -3,6 +3,7 @@ from datetime import datetime
 import json
 from pathlib import Path
 import sys
+from . import SPOKEN_REPLIES
 from .ui_scale import scaled, px
 from PySide6.QtCore import Qt,QTimer
 from PySide6.QtWidgets import (QDialog,QVBoxLayout,QHBoxLayout,QLabel,QLineEdit,
@@ -157,10 +158,12 @@ class SettingsDialog(QDialog):
         content=QWidget();layout=QVBoxLayout(content);scroll.setWidget(content);content.setAutoFillBackground(False);outer.addWidget(scroll)
         self.resize(px(self,460),min(820,self.screen().availableGeometry().height()-80))
         from .settings_icons import settings_icon,settings_label
-        from .voice_settings import VoiceSettingsDialog
-        voice=QPushButton('Voice')
-        voice.clicked.connect(lambda:VoiceSettingsDialog(window).exec())
-        layout.addWidget(voice)
+        if SPOKEN_REPLIES:
+            from .voice_settings import VoiceSettingsDialog
+            voice=QPushButton('Voice')
+            voice.clicked.connect(lambda:VoiceSettingsDialog(window).exec())
+            voice.setIcon(settings_icon('voice',window.accent))
+            layout.addWidget(voice)
         from .dictation_settings import DictationSettingsDialog
         dictation=QPushButton('System dictation · Handy')
         dictation.clicked.connect(lambda:DictationSettingsDialog(window).exec())
@@ -192,7 +195,7 @@ class SettingsDialog(QDialog):
         from .shortcut_settings import ShortcutSettings
         layout.addWidget(settings_label('Window shortcuts','keyboard',window.accent))
         self.shortcuts=ShortcutSettings(window);layout.addWidget(self.shortcuts)
-        note=QLabel('Appearance, skins and voice settings are saved for this agent window. The second agent starts with a copy of the first agent’s settings.');note.setWordWrap(True);layout.addWidget(note)
+        note=QLabel('Appearance and skin settings are saved for this agent window. The second agent starts with a copy of the first agent’s settings.');note.setWordWrap(True);layout.addWidget(note)
         appearance=QPushButton('Colours && visual effects');appearance.clicked.connect(window.open_appearance);layout.addWidget(appearance)
         prompts=QPushButton('Prompt library');prompts.clicked.connect(window.open_prompt_library);layout.addWidget(prompts)
         from .memory import MemoryDialog
@@ -200,7 +203,7 @@ class SettingsDialog(QDialog):
         from .support import SupportDialog
         support=QPushButton('Support report');support.clicked.connect(lambda:SupportDialog(window).exec());layout.addWidget(support)
         done=QPushButton('Done');done.clicked.connect(self.accept);outer.addWidget(done)
-        for button,name in [(voice,'voice'),(dsh,'connect'),(recovery,'recover'),(appearance,'appearance'),(prompts,'prompts'),(memory,'memory'),(support,'support'),(done,'done')]:
+        for button,name in [(dsh,'connect'),(recovery,'recover'),(appearance,'appearance'),(prompts,'prompts'),(memory,'memory'),(support,'support'),(done,'done')]:
             button.setIcon(settings_icon(name,window.accent))
 
     def capture_current(self):

@@ -2,6 +2,7 @@
 // Copyright © 2026 Manolo Remiddi
 // SPDX-License-Identifier: LicenseRef-Augmentor-MIT-Resale-1.0
 // License: MIT with Augmentor Resale Restriction — see LICENSE at the repository root.
+import {spokenReplies} from './reply-policy.mjs'
 import {refreshDesktopAppearance} from './appearance.mjs'
 import {codexSetupDialog} from './codex-setup.mjs'
 import {homeSettings} from './home.mjs'
@@ -39,7 +40,7 @@ const definitions=[
   ['memory','Memories',chrome.runtime.getManifest().augmentorWorkspace?'Dedicated to '+chrome.runtime.getManifest().augmentorWorkspace.name+'.':'Shared across your browser and Linux agents.','M4 5c0-4 16-4 16 0s-16 4-16 0v14c0 4 16 4 16 0V5M4 12c0 4 16 4 16 0'],
   ['support','Support','Version information and a report you can review before sharing.','M12 11v6m0-10v1M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0'],
 ]
-for(const [id,label,description,path] of settingsSections(definitions,chrome.runtime.getManifest().augmentorWorkspace)){
+for(const [id,label,description,path] of settingsSections(definitions.filter(([id])=>spokenReplies||id!=='voice'||chrome.runtime.getManifest().augmentorWorkspace?.sdkProtocol),chrome.runtime.getManifest().augmentorWorkspace)){
   const link=make('a');link.href='#'+id;link.id='nav-'+id
   const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.setAttribute('viewBox','0 0 24 24');svg.setAttribute('fill','none');svg.setAttribute('stroke','currentColor');svg.setAttribute('stroke-width','1.6');svg.setAttribute('stroke-linecap','round');svg.setAttribute('stroke-linejoin','round');svg.setAttribute('aria-hidden','true')
   const shape=document.createElementNS(svg.namespaceURI,'path');shape.setAttribute('d',path);svg.append(shape);link.append(svg,document.createTextNode(label));document.querySelector('nav').append(link)

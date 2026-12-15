@@ -11,6 +11,7 @@
  * styling (markdown, Think blocks, compact tool rows, stats line).
  */
 
+import {spokenReplies} from './reply-policy.mjs'
 import { createChatUI } from './chat-render.js'
 import {codexQuestions} from './codex-questions.mjs'
 import {createQueue} from './queue.mjs'
@@ -69,7 +70,7 @@ const maintenance=attachPageMaintenance({document,runtime:chrome.runtime,busy:()
   !!document.getElementById('input').value || !!editingMessage || !!document.getElementById('title-edit') ||
   ui.state.running || ui.state.submitting || voice.busy || surface.improving || surface.loadingDraft || !!lpTimer})
 const queue=createQueue({container:document.getElementById('prompt-queue'),input:document.getElementById('input'),send})
-const voice=attachVoice({send,onError:message=>ui.sendFail(message),isHistory:()=>!!viewSessionId})
+const voice=(spokenReplies||chrome.runtime.getManifest?.().augmentorWorkspace?.sdkProtocol)?attachVoice({send,onError:message=>ui.sendFail(message),isHistory:()=>!!viewSessionId}):{busy:false,update(){}}
 attachPromptLibrary({input:document.getElementById('input'),send})
 import {watchAppearance,refreshDesktopAppearance,readAppearance} from './appearance.mjs'
 watchAppearance(value=>ui.setThinkingPreference(value.expandThinking))

@@ -19,6 +19,8 @@ class NativeProviderRetentionTests(unittest.TestCase):
         cls.app = QApplication.instance() or QApplication([])
 
     def setUp(self):
+        enabled=patch('augmentor_linux.window.SPOKEN_REPLIES',True)
+        enabled.start();self.addCleanup(enabled.stop)
         temporary = tempfile.TemporaryDirectory()
         self.addCleanup(temporary.cleanup)
         environment = patch.dict(os.environ, {
