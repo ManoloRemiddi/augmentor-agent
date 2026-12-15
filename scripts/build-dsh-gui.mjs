@@ -1,7 +1,7 @@
 // Copyright © 2026 Manolo Remiddi · SPDX-License-Identifier: LicenseRef-Augmentor-MIT-Resale-1.0
 import {createRequire} from 'node:module';
-import {copyFileSync,readFileSync, readdirSync, existsSync, mkdirSync, writeFileSync,rmSync,mkdtempSync} from 'node:fs';
-import {join, resolve, dirname,isAbsolute} from 'node:path';
+import {realpathSync,copyFileSync,readFileSync, readdirSync, existsSync, mkdirSync, writeFileSync,rmSync,mkdtempSync} from 'node:fs';
+import {sep,join, resolve, dirname,isAbsolute} from 'node:path';
 import {createHash} from 'node:crypto';
 import {execFileSync} from 'node:child_process';
 import {tmpdir} from 'node:os';
@@ -72,14 +72,19 @@ for(const family of readdirSync(join(vendor,'packages'))){
     if(existsSync(file))packages.set(JSON.parse(readFileSync(file,'utf8')).name,directory);
   }
 }
+function sourceId(file){
+ const id=relativeBuildInput(realpathSync(root),realpathSync(file));
+ if(!id)throw Error('Browser input outside the project.');
+ return id.split(sep).join('/');
+}
 const pinnedPublicResolver={name:'pinned-public-dsh',setup(b){
     b.onResolve({filter:/^@augmentor-harness\/brand$/},()=>({path:join(ui,'augmentor-brand.jsx')}));
-    b.onResolve({filter:/^@dsh-metafolder$/},()=>({path:join(metafolderVendor,'client.js'),namespace:'metafolder'}));
-    b.onLoad({filter:/.*/,namespace:'metafolder'},args=>({contents:'import React from \"react\";\nexport default (function(React){\n'+readFileSync(args.path,'utf8')+'\n})(React);',loader:'js',resolveDir:ui}));
+    b.onResolve({filter:/^@dsh-metafolder$/},()=>({path:sourceId(join(metafolderVendor,'client.js')),namespace:'metafolder'}));
+    b.onLoad({filter:/.*/,namespace:'metafolder'},args=>({contents:'import React from \"react\";\nexport default (function(React){\n'+readFileSync(join(root,args.path),'utf8')+'\n})(React);',loader:'js',resolveDir:ui}));
     b.onResolve({filter:/^(\.\.\/historyPage|\.\/historyPage|\.\.\/modelPrices)$/},args=>relativeBuildInput(contextVendor,args.importer)!==undefined?{path:join(ui,'dsh-context-boundary.mjs')}:undefined);
-    b.onResolve({filter:/\?inline$/},args=>({path:requireUi.resolve(args.path.slice(0,-7)),namespace:'raw'}));
-    b.onResolve({filter:/\?raw$/},args=>({path:args.path.startsWith('.')?resolve(dirname(args.importer),args.path.slice(0,-4)):requireUi.resolve(args.path.slice(0,-4)),namespace:'raw'}));
-    b.onLoad({filter:/.*/,namespace:'raw'},args=>({contents:readFileSync(args.path,'utf8'),loader:'text'}));
+    b.onResolve({filter:/\?inline$/},args=>({path:sourceId(requireUi.resolve(args.path.slice(0,-7))),namespace:'raw'}));
+    b.onResolve({filter:/\?raw$/},args=>({path:sourceId(args.path.startsWith('.')?resolve(dirname(args.importer),args.path.slice(0,-4)):requireUi.resolve(args.path.slice(0,-4))),namespace:'raw'}));
+    b.onLoad({filter:/.*/,namespace:'raw'},args=>({contents:readFileSync(join(root,args.path),'utf8'),loader:'text'}));
     b.onLoad({filter:/ui-sidebar-documentpreview\/src\/client\/pdf\/assets\.ts$/},args=>({contents:'const __DSH_PDFJS_ASSETS__ = '+JSON.stringify(pdfAssets)+';\n'+readFileSync(args.path,'utf8'),loader:'ts'}));
     b.onLoad({filter:/vendor\/dsh-context\/src\/client\/styles\/tailwind\.css$/},()=>({contents:contextUtilities,loader:'css'}));
     b.onResolve({filter:/^@dsh-gui\//},args=>({path:join(vendor,'packages/client',args.path.slice(9))}));
