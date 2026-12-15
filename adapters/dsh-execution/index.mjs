@@ -151,7 +151,7 @@ export function install(ctx, c, {now=Date.now, persist=save} = {}) {
     const selected=agent.options.reasoningEffort ?? [...agent.session.snapshotEvents()].reverse()
       .find(e=>e.type==='model/selection')?.data.reasoningEffort ?? null;
     const key=JSON.stringify([selected,config.reasoningEffort,!!s.recoveryAt]);
-    if(key!==s.settingNotice && selected!==config.reasoningEffort) {
+    if(key!==s.settingNotice && selected!==(config.reasoningEffort??null)) {
       notice(agent,s,`Saved reasoning: ${selected||'provider default'}; requested reasoning: ${config.reasoningEffort||'provider default'}${s.recoveryAt?' (bounded recovery)':' (request policy)'}. Backend enforcement is provider-dependent.`);
       s.settingNotice=key;
     }

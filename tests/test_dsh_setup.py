@@ -141,3 +141,35 @@ class ContextBudgetCompositionTests(unittest.TestCase):
         guard=next(row for row in group['config'] if row['id']=='augmentor-context-budget')
         self.assertTrue(Path(guard['name']).is_file())
         self.assertNotIn('augmentor-context-budget', [row['id'] for row in entries])
+
+
+class WindowsBrowserBindingTests(unittest.TestCase):
+    def test_exact_pinned_imports_and_refusal_on_drift(self):
+        with tempfile.TemporaryDirectory(prefix='Plugin café # ') as directory:
+            root = Path(directory)
+            bundle = root/'index.js'
+            original = (setup.ROOT/'apps/browser/plugin/dist/index.js').read_text(encoding='utf-8')
+            bundle.write_text(original, encoding='utf-8')
+            for name, version, relative in [
+                ('@deepseek-ai/schemastery', '3.18.2', 'lib/index.mjs'),
+                ('@deepseek-ai/dsh-tools', '0.1.5-rc.1', 'lib/index.js'),
+                ('ws', '8.21.3', 'wrapper.mjs'),
+            ]:
+                entry = root/name/relative
+                entry.parent.mkdir(parents=True, exist_ok=True)
+                entry.touch()
+                manifest = dict(name=name, version=version, exports={'.': {'import':'./'+relative}})
+                (root/name/'package.json').write_text(json.dumps(manifest))
+            setup.bind_windows_browser(bundle, root, root)
+            result = bundle.read_text(encoding='utf-8')
+            self.assertEqual(result.count(root.as_uri()), 3)
+            self.assertIn('%23', result)
+            bundle.write_text(original + '\nimport x from "unreviewed";\n', encoding='utf-8')
+            with self.assertRaisesRegex(ValueError, 'imports changed'):
+                setup.bind_windows_browser(bundle, root, root)
+            bundle.write_text(original, encoding='utf-8')
+            manifest['version'] = 'unexpected'
+            (root/'ws/package.json').write_text(json.dumps(manifest))
+            with self.assertRaisesRegex(ValueError, 'dependency'):
+                setup.bind_windows_browser(bundle, root, root)
+            self.assertEqual(bundle.read_text(encoding='utf-8'), original)

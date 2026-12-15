@@ -11,7 +11,7 @@ import {spawn} from 'node:child_process'
 import {fileURLToPath} from 'node:url'
 import {improvePrompt} from './improve-prompt.mjs'
 import {exactFork} from './exact-fork.mjs'
-import {InteractionBroker,interactionOperation,registerInteractions} from './interactions.mjs'
+import {InteractionConflict,InteractionBroker,interactionOperation,registerInteractions} from './interactions.mjs'
 import {DshMaintenance} from './maintenance.mjs'
 import {RELEASE} from '../../dist/contracts/src/release.js'
 import {pythonExecutable,componentEnvironment} from '../../dist/platform/src/index.js'
@@ -99,6 +99,13 @@ export async function apply(ctx){
    const ids=new Set(sessions.map(row=>row.id))
    answer(200,{ok:true,saved:ctx.workspaceRegistry.list().flatMap(w=>w.sessionIds).filter(id=>ids.has(id))})
    })
-  }catch{answer(400,{ok:false,error:'DSH could not complete this Augmentor chat operation.'})}
+  }catch(error){
+   if(error instanceof InteractionConflict){
+    res.setHeader('X-Augmentor-Error','interaction-owned')
+    answer(409,{ok:false,error:'Another Augmentor window owns these interactions.'})
+    return
+   }
+   answer(400,{ok:false,error:'DSH could not complete this Augmentor chat operation.'})
+  }
  }}))
 }

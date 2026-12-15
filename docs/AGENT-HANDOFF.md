@@ -2955,6 +2955,45 @@ SDK input compatibility source `2f40eb7801fa68e995a90c8dcb672efa46c7c9b1` runs p
 
 # Start here: agent handoff
 
+## Windows recovery after a stopped managed service
+
+A one-second local check timed out before Windows could refuse a connection. With four seconds allowed, the stopped service refused the same connection in 2.03 to 2.05 seconds. The existing recovery path can then verify the saved owner and resume it. Timeouts and unknown listeners still block startup. Other platforms retain the previous deadline.
+
+On physical Windows 11 x64 the public preview reproduced the failure. The installer from e3c75974 restored the chat twice from the normal Start menu shortcut after complete managed service shutdowns. The local service was listening by 9.80 and 9.38 seconds. Desktop filtered to the local model and used the previous answer correctly after restart. Three probe tests passed on Windows and macOS. A bound non-listener can time out on Darwin. The Linux recovery, window and catalog selection passed 57 tests. The combined build and a full OS restart require separate qualification.
+
+## Streamed reply display and provider defaults (issue 57)
+
+For a non-text final assistant message Desktop keeps the exact text already streamed. Final text still takes priority. History can recover this text only when chunk events are available. The DSH execution adapter treats unset and null reasoning efforts as the same provider default. Real differences still generate a notice.
+
+Based on 744ca021. Both regressions reproduced before the change. Linux passed 47 Qt and reply checks plus 38 DSH tests with local providers. The offscreen native Desktop reply test also passed with a Mac ARM packaged runtime. No external provider, Windows installer, or session persistence change was qualified by these tests.
+
+## Model picker regression 50
+
+Against 744ca021, grouped catalogs raised a TypeError when scaling a list item. Group headings now take their font scale from the picker. On Linux with PySide6 6.8.2.1 the actual offscreen Desktop preview opened, filtered and selected a fixture model ten times. The 36 window, scale and catalog tests passed. Windows packaging and real provider connections require separate qualification. No installer changed.
+
+## Windows managed runtime diagnostic (related to issue 58)
+
+A separate managed setup path still needs its profile junction. On Windows 11 x64,
+the candidate managed module loaded with the 39e69c59 installer reported WinError
+448 on both attempts under process-only RedirectionGuard. Normal setup reached
+readiness twice and a local model returned the exact requested answer. Existing
+DSH fingerprints matched. The diagnostic does not change module resolution.
+Removing the junction loses plugins. Checking only its destination still leaves
+Node blocked. A physical copy worked in isolation but needs update, integrity,
+rollback and removal tests before adoption. Keep the issue open.
+
+## Windows Browser staging under RedirectionGuard (issue 58)
+
+The Windows integration installer binds the staged Browser bundle to the three pinned ESM entries in the selected DSH and application directories. This keeps the original module instances and avoids creating junctions in the plugin. A changed import signature, dependency version or entry point requires review. If the selected installation moves, rerun setup. The product records hashes after binding. Linux and Mac staging are unchanged.
+
+Base e0d93693 reproduced WinError 448 at dsh-tools on Windows 11 x64 with RedirectionGuard enabled for the installer test process. With the change, install, reinstall and native Node plugin loading passed using pinned dependencies and fixture host inventory. Run scripts/windows-browser-staging-proof.py with the Windows payload Python and the payload directory as its argument. This does not cover the separate managed profile junction or prove end-to-end provisioning.
+
+## Browser interaction ownership (issue 56)
+
+When another window holds the conversation, the product endpoint returns HTTP 409 with X-Augmentor-Error set to interaction-owned. Browser explains how to switch conversations or start another chat. The draft stays available, the original owner retains control and no retry occurs. Other errors retain generic handling. Update both the product adapter and Browser host together.
+
+Base 744ca021 returned generic HTTP 400. A local Chromium test exercised the real chat and submit modules against the product handler with a fixture Desktop lease. The draft survived one rejected claim and an explicit claim succeeded after release. Full native messaging and packaged upgrades remain separate checks.
+
 The loaded Pi Chromium follow-up source `346b987283273ee9e59fcc2e8b9f925a46c3ae3f` now drives the actual extension/native host/Pi bridge with an isolated synthetic provider/page. Real snapshot/type/click/screenshot, identified template-expanded steering, Remove, reload, Stop/paused FIFO resume and exact Branch/Edit/unchanged-parent checks pass. It fixes streamed rendering re-disabling queue Send and adds trusted explicit Browser workspace isolation without changing the default. Full Node: 598 passes (2 platform skips, 600 cases); Browser: 108 passes; staged bundled-runtime/ownership/ws/loaded-extension: 52 passes. Native Python/runtime implementation is unchanged; the earlier 825 Python/Qt passes remain scoped evidence. [The owning qualification record](AUGMENTOR-HARNESS.md#loaded-pi-chromium-extension) records visual proof and the fixture interpreter-path repair. This supersedes the earlier loaded-Linux-Pi gap, while live providers, Mac/Windows/other browser and installed acceptance, live memory cutoff and every remaining P0/P1 gate stay open. Previous head `b16ff64be15374b2f284a0223985fe4f66f94cc5` has 12 hosted successes and three packaging jobs still in progress at recording, with no failure; fresh matching-head checks remain required. DSH and owner installations/settings are untouched.
 
 ## October 5 dictation repair downloads — live
