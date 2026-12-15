@@ -1443,3 +1443,14 @@ fixture and ES2023 check failures are retained. Pi surface voice capability,
 spoken memory mode, compatible companion and actual ASR/TTS remain pending;
 current MX review, GUI and installed/services are unchanged.
 [Portable evidence](../release/harness-pi-voice-host-qualification.json).
+
+## Linux registration and portable web builds
+
+Registration and startup installation create private parent directories even
+under a group-writable login umask. Existing directory permissions are left
+intact. An unsafe existing profile continues to require review.
+
+The browser build uses project-relative raw and Metafolder identifiers. The
+spreadsheet patches remain in an isolated temporary directory. The bundler
+reads patched bytes at the installed module identities to preserve nested
+dependency selection, attribution and reproducible chunk names.

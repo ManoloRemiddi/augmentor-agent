@@ -2,7 +2,7 @@
 // Authored profile + actual sealed SDK; controller does not run against an owner account.
 import test from 'node:test';import assert from 'node:assert/strict';
 import {spawn,execFile} from 'node:child_process';import {promisify} from 'node:util';import {once} from 'node:events';
-import {readFile,writeFile,mkdir,rm,access} from 'node:fs/promises';import {join,resolve} from 'node:path';import net from 'node:net';
+import {readFile,writeFile,mkdir,rm,access,stat} from 'node:fs/promises';import {join,resolve} from 'node:path';import net from 'node:net';
 import {managedReviewFixture} from './fixtures/harness-review.mjs';import {until} from './fixtures/plans.mjs';
 import {PiConnection} from '../dist/client/src/socket.js';import {localConnect} from '../dist/platform/src/transport.js';import {pythonExecutable} from '../dist/platform/src/index.js';
 const exec=promisify(execFile);
@@ -11,6 +11,7 @@ test('login controller cold-starts the exact registered profile, recovers a cras
  t.after(async()=>{for(const c of controllers)await stopController(c);try{const o=await connect();await o.call('host.shutdown');o.close();}catch{}connection?.close();});
  const f=await managedReviewFixture(t),sid='authored-startup';await f.call('session.create',{sessionId:sid,cwd:f.workspace,selection:f.selection});await f.prompt(sid,{kind:'read'});await f.settled(sid);const native=await f.native(sid),requests=f.requests.length,initialLink=await f.link();assert.equal(requests,2);await f.stop();
  const runtime=join(f.root,'boot-runtime'),profile={...f.profile,runtimeDir:runtime,socket:join(runtime,'pi.sock'),sharedState:join(runtime,'shared'),port:new URL(initialLink.url).port*1,sessionId:sid};await writeFile(f.input,JSON.stringify(profile),{mode:0o600});await f.runSealed(['register','pilot','--release',f.release,'--profile',f.input,'--title','Authored Harness','--expected-revision','0','--install']);
+ assert.equal((await stat(profile.xdgDataHome)).mode&0o077,0,'menu registration creates a private data home');
  const script=resolve('scripts/harness-startup.py'),py=pythonExecutable(),env={...f.env,DBUS_SESSION_BUS_ADDRESS:'unix:path='+join(f.root,'no-session-bus')};
  const installed=JSON.parse((await exec(py,['-B',script,'--install','--registry',f.registry,'--review','pilot'],{env})).stdout);assert.equal(installed.port,profile.port);
  const command=join(f.root,'.local/bin/augmentor-harness'),statusFile=join(env.XDG_DATA_HOME,'augmentor-harness/startup/status.json');let output='',currentPid;

@@ -254,6 +254,8 @@ def main():
     parser=argparse.ArgumentParser(description=__doc__);parser.add_argument('--install',action='store_true');parser.add_argument('--registry',type=Path);parser.add_argument('--review');parser.add_argument('--service',action='store_true');parser.add_argument('--login',action='store_true');parser.add_argument('--status',action='store_true');args=parser.parse_args()
     if sys.platform!='linux':raise ValueError('This startup controller is qualified only for MX Linux.')
     if args.install:
+        # Also protect new intermediate XDG directories created by install.
+        os.umask(0o077)
         if not args.registry or not args.review:raise ValueError('Choose an explicit registry and review.')
         install(args.registry,args.review)
     elif args.service:

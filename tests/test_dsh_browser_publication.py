@@ -27,6 +27,7 @@ class BrowserPublicationFixture(ReviewPublicationFixture):
                   'version':'0.2.11','permissions':['nativeMessaging','storage'],'host_permissions':['http://127.0.0.1/*']}
         self.write(self.code/'manifest.json',manifest)
         self.write(self.code/'old.js',b'// AUTHORED ORIGINAL CODE KEEP\n');(self.code/'old.js').chmod(0o664)
+        self.code.parent.chmod(0o700)  # Match the protected deployment even with umask 0002.
         self.code.chmod(0o755)
         self.write(self.incoming_code/'manifest.json',dict(manifest,version='0.2.13'))
         self.write(self.incoming_code/'app.mjs',b'// AUTHORED INCOMING CODE\n');(self.incoming_code/'app.mjs').chmod(0o664)

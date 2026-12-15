@@ -339,6 +339,9 @@ def main():
     remove=commands.add_parser('remove');remove.add_argument('review');remove.add_argument('--expected-revision',type=int,required=True)
     opened=commands.add_parser('open');opened.add_argument('review');opened.add_argument('--print-url',action='store_true');commands.add_parser('status');args=parser.parse_args();root=canonical(str(args.registry))
     if args.command=='register':
+        # mkdir(parents=True) applies mode only to the leaf. The menu may
+        # create the profile's XDG data home before its first launch.
+        os.umask(0o077)
         if not args.title.strip() or len(args.title)>120 or any(ord(c)<32 for c in args.title):raise ValueError('Choose a short one-line menu title.')
         selected,files=sealed_release(args.release);profile=profile_record(read_private(args.profile));entry={'title':args.title,'deployment':selected,'profile':profile}
         try:owner=Owner(profile)

@@ -266,7 +266,7 @@ const startRuntime=()=>{
   const runtime=spawn(process.execPath,[...(modelRefreshRoot?['--import',join(source,'scripts/fixtures/model-refresh-barrier.mjs')]:[]),join(source,'dist/runtime/src/main.js')],{cwd:workspace,env:fixtureEnv,stdio:['ignore','pipe','pipe']});
   runtime.stderr.on('data',data=>process.stderr.write(data));return runtime;
 };
-let child=startRuntime(),closing=false,reopenRequested=false,reopened=false;
+let child=startRuntime(),closing=false,reopenRequested=false,reopened=false,freshOrigin=false;
 async function close(){
   if(closing)return;closing=true;
   if(modelRefreshRoot&&existsSync(modelRefreshRoot))writeFileSync(join(modelRefreshRoot,'release'),'fixture closing',{mode:0o600});
@@ -279,7 +279,7 @@ process.on('SIGINT',()=>void close());process.on('SIGTERM',()=>void close());
 // Explicit test-only cold reopen: keep independently authored state and the
 // synthetic provider, stop the idle Host, then construct a fresh Host process.
 process.on('message',message=>{
-  if(process.env.AUGMENTOR_HARNESS_PROOF_REOPEN==='1'&&message?.type==='reopen'&&!closing&&!reopenRequested&&child.exitCode===null){reopenRequested=true;child.kill(process.env.AUGMENTOR_HARNESS_PROOF_ACCOUNT_LOGIN==='1'&&process.env.AUGMENTOR_HARNESS_PROOF_ACCOUNT_CRASH==='1'?'SIGKILL':'SIGTERM');}
+  if(process.env.AUGMENTOR_HARNESS_PROOF_REOPEN==='1'&&message?.type==='reopen'&&!closing&&!reopenRequested&&child.exitCode===null){freshOrigin=message.freshOrigin===true;reopenRequested=true;child.kill(process.env.AUGMENTOR_HARNESS_PROOF_ACCOUNT_LOGIN==='1'&&process.env.AUGMENTOR_HARNESS_PROOF_ACCOUNT_CRASH==='1'?'SIGKILL':'SIGTERM');}
 });
 process.channel?.unref();
 while(!closing){
@@ -294,5 +294,9 @@ while(!closing){
   await once(child,'exit');
   if(!reopenRequested||closing){await close();break;}
   reopenRequested=false;reopened=true;
-  rmSync(join(state,'harness.json'),{force:true});child=startRuntime();
+  rmSync(join(state,'harness.json'),{force:true});
+  // Only the explicit origin-change fixtures discard their synthetic browser
+  // binding. Ordinary restarts must exercise the production stable address.
+  if(freshOrigin)rmSync(join(state,'harness-browser-access.json'),{force:true});
+  child=startRuntime();
 }
