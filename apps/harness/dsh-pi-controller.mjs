@@ -242,12 +242,24 @@ export class DshPiController {
     catch(error){await this.refresh().catch(()=>{});throw error;}
   }
   async adoptWorkspace(path){const snapshot=await this.workspaceAction('adopt',{path});return snapshot.items.find(x=>x.workspaceId===snapshot.adoptedWorkspaceId);}
+  recoveringWatch=null;
   async poll(){
     if(this.polling||this.state.phase!=='ready'||!this.state.sessionId&&(this.state.readOnly||this.state.capabilities?.appearancePreferences!==true))return;
     this.polling=true;const sessionId=this.state.sessionId,epoch=this.epoch;
     try{
       const res=await this.fetcher(sessionId?'/api/events?'+new URLSearchParams({sessionId,clientId:this.clientId,after:String(this.cursor)}):'/api/appearance/revision',{headers:{Authorization:'Bearer '+this.token}});
-      const page=await res.json();if(!res.ok||page.error)throw Error(page.error?.message||'The event connection failed.');if(epoch!==this.epoch)return;
+      const page=await res.json();
+      if(epoch!==this.epoch||sessionId!==this.state.sessionId)return;
+      // The owner can restart or expire an idle watch. Rebuild the same read
+      // models as a history gap. Never retry a prompt or interaction here.
+      if(sessionId&&res.status===400&&page.error?.code==='events/watch-lost'){
+        if(this.recoveringWatch===epoch)throw Error('Live updates could not reconnect. Reopen this chat.');
+        this.recoveringWatch=epoch+1;
+        await this.open(sessionId);
+        return;
+      }
+      if(!res.ok||page.error)throw Error(page.error?.message||'The event connection failed.');
+      this.recoveringWatch=null;
       if(sessionId)this.cursor=page.cursor;
       if(!this.state.readOnly&&Number.isSafeInteger(page.settingsRevision)&&page.settingsRevision!==this.state.settingsRevision)this.update({settingsRevision:page.settingsRevision});
       if(!this.state.readOnly&&Number.isSafeInteger(page.appearanceRevision)&&page.appearanceRevision>(this.state.appearanceRevision??-1))this.update({appearanceRevision:page.appearanceRevision});

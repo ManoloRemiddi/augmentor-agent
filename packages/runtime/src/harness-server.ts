@@ -247,7 +247,11 @@ export class HarnessServer {
           this.scopedSession(access,sessionId);
           if(access.mode==='read-only'&&access.archive)this.host.archivedSeat(access.archive);else this.host.getMeta(sessionId);
           const watch = this.watches.get(this.watchKey(access,clientId));
-          if (!watch || watch.sessionId !== sessionId) throw new Error('Subscribe to this session before polling');
+          if (!watch) {
+            this.send(res, 400, {error:{code:'events/watch-lost',message:'Subscribe to this session before polling'}});
+            return;
+          }
+          if (watch.sessionId !== sessionId) throw new Error('Subscribe to this session before polling');
           watch.seen = Date.now();
           const after = Number(url.searchParams.get('after') ?? 0);
           if (!Number.isSafeInteger(after) || after < 0) throw new Error('Invalid live event cursor');

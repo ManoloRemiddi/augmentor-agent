@@ -1,5 +1,16 @@
 <!-- Copyright © 2026 Manolo Remiddi · SPDX-License-Identifier: LicenseRef-Augmentor-MIT-Resale-1.0 -->
 
+## Pi browser resubscription
+
+The earlier lost-watch report below now has a focused repair. The Windows x64
+source preview restored the conversation in the existing tab after an idle
+owner restart, with no refresh or repeated send. A draft correctly blocked an
+earlier shutdown attempt. Eight controller and server checks passed on Windows
+and Linux, plus three reconnect checks on Apple silicon. The isolated Windows
+preview needed the seven shared prompt assets from apps/browser/extension for
+the transport checks. Include them in packaging. No installer is qualified by
+this result.
+
 ## Pi Windows record performance
 
 The owner now reuses a single isolated Windows helper for private records. See

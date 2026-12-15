@@ -1,5 +1,14 @@
 <!-- Copyright © 2026 Manolo Remiddi · SPDX-License-Identifier: LicenseRef-Augmentor-MIT-Resale-1.0 -->
 
+## Recovering an expired session watch
+
+The browser subscribes again when an authenticated event poll reports a lost
+watch for the current conversation. It reads the saved history and pending
+interactions using the same path as an event gap. It never repeats a prompt or
+approval. A second consecutive loss before a successful poll requires reopening
+the chat. Mismatched watches and authorization errors cannot start recovery.
+A connection error can appear while the service is offline.
+
 ## Windows record latency
 
 On Windows the Pi owner starts one Python record helper over inherited pipes.
