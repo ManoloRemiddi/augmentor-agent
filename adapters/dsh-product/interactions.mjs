@@ -33,6 +33,8 @@ export async function interactionOperation(ctx,broker,p){
  }finally{observation[Symbol.dispose]()}
 }
 
+export class InteractionConflict extends Error {}
+
 export class InteractionBroker {
  constructor({now=()=>performance.now(),ttl=15000}={}){
   if(!Number.isFinite(ttl)||ttl<=0)throw Error('A positive interaction lease duration is required')
@@ -49,7 +51,7 @@ export class InteractionBroker {
   if(this.closed)throw Error('Interaction broker is closed')
   this.expire()
   const prior=this.owners.get(sessionId)
-  if(prior&&prior.owner!==owner)throw Error('Another Augmentor window owns these interactions')
+  if(prior&&prior.owner!==owner)throw new InteractionConflict('Another Augmentor window owns these interactions')
   if(prior){prior.expires=this.now()+this.ttl;this.schedule();return}
   this.owners.set(sessionId,{owner,expires:this.now()+this.ttl,pending:new Map()})
   this.schedule()

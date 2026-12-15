@@ -16,6 +16,10 @@ export function loopbackEndpoint(value){
 }
 export async function boundedJson(url,options={},limit=16*1024*1024){
   const response=await fetch(url,{...options,redirect:'error',signal:options.signal??AbortSignal.timeout(15000)})
+  if(response.status===409 && response.headers.get('x-augmentor-error')==='interaction-owned'){
+    await response.body?.cancel()
+    throw Error('Another Augmentor window controls this chat. Switch that window to a different conversation or start a new chat here.')
+  }
   if(!response.ok)throw Error('DSH returned HTTP '+response.status)
   const chunks=[];let bytes=0
   for await(const chunk of response.body){bytes+=chunk.length;if(bytes>limit)throw Error('DSH response exceeds the preview size limit.');chunks.push(chunk)}
