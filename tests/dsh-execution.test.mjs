@@ -16,7 +16,7 @@ const require=createRequire(join(root,'package.json'));
 const load=async name=>import(pathToFileURL(require.resolve('@deepseek-ai/'+name)).href);
 
 async function harness(t,reply,options={}) {
-  const {preset='augmentor-linux-product',origin,concludeTools=false,toolName='checkpoint',toolBody,executionContract,extraTools,parallel=false,...executionPolicy}=options;
+  const {preset='augmentor-linux-product',origin,concludeTools=false,toolName='checkpoint',toolBody,executionContract,extraTools,parallel=false,defaults=false,...executionPolicy}=options;
   const {Context}=await load('cordis'),{createUserMessage}=await load('dsh-llm'),{installModelSelection}=await load('dsh-agent');
   const ctx=new Context(),requests=[],records=[],executed=[],errors=[];
   const store=mkdtempSync(join(tmpdir(),'augmentor-execution-test-'));
@@ -34,11 +34,11 @@ async function harness(t,reply,options={}) {
   process.env.AUGMENTOR_EXECUTION_TEST_KEY='fixture';
   await ctx.plugin(await load('dsh-llm-pi-ai'),{providers:{local:{api:'openai-completions',baseURL:`http://127.0.0.1:${server.address().port}/v1`,apiKeyEnv:'AUGMENTOR_EXECUTION_TEST_KEY',models:[{id:'fixture',contextWindow:262144,maxTokens:32768,reasoningEfforts:{low:'low',high:'high'}}]}}}).await();
   // Exercise composition with an adaptive policy that overrides the UI selection.
-  ctx.on('agent/request',async(_p,next)=>({...await next(),reasoningEffort:'high'}));
+  if(!defaults)ctx.on('agent/request',async(_p,next)=>({...await next(),reasoningEffort:'high'}));
   install(ctx,policy(executionPolicy),{persist:(_s,v)=>records.push(structuredClone(v))});
   ctx.tools.register({name:toolName,augmentorExecution:executionContract,isConcurrencySafe:()=>parallel,description:'Record a fixture action',parameters:{type:'object',properties:{value:{type:'string'}},required:['value']},output:{schema:{},render:(_a,x)=>[{type:'text',text:JSON.stringify(x)}]},execute:async(args,exec)=>{executed.push(args.value);if(concludeTools)exec.concludeTurn();return toolBody?await toolBody(args,exec):'confirmed '+args.value;}});
   extraTools?.(ctx);
-  const handle=await ctx.agents.create({sessionId:'fixture',meta:{cwd:'/tmp',agentPreset:preset,...origin?{origin}:{}},agentOptions:{provider:'local',model:'fixture',reasoningEffort:'low'},setup(c){installModelSelection(c,{current:{provider:'local',model:'fixture',reasoningEffort:'low'}});}});
+  const handle=await ctx.agents.create({sessionId:'fixture',meta:{cwd:'/tmp',agentPreset:preset,...origin?{origin}:{}},agentOptions:{provider:'local',model:'fixture',reasoningEffort:defaults?undefined:'low'},setup(c){installModelSelection(c,{current:{provider:'local',model:'fixture',reasoningEffort:defaults?undefined:'low'}});}});
   const agent=handle.agent;let disposed=false;
   const dispose=async()=>{if(!disposed){disposed=true;await handle.dispose();}};
   t.after(async()=>{if(!disposed)agent.cancel({kind:'user'});await dispose();await ctx.fiber.dispose();server.closeAllConnections();await new Promise(r=>server.close(r));rmSync(store,{recursive:true,force:true});});
@@ -50,6 +50,14 @@ const tool=value=>({delta:{role:'assistant',tool_calls:[{index:0,id:'call-'+valu
 const done={delta:{role:'assistant',content:'Verified fixture work completed.'}};
 const empty={delta:{role:'assistant',reasoning_content:'Synthetic private reasoning.'},finish:'stop'};
 
+test('provider defaults do not generate a reasoning mismatch',async t=>{
+  const h=await harness(t,()=>done,{defaults:true});
+  await h.say();
+  assert.deepEqual(h.errors,[]);
+  assert.equal(h.requests.length,1);
+  assert.equal(h.events().some(e=>e.type==='command/done' && e.data.text?.includes('Saved reasoning:')),false);
+});
+
 test('real DSH recovers truncation, consumes two tool results and preserves authority/settings',async t=>{
   const h=await harness(t,n=>[cut,tool('one'),tool('two'),done][n-1],{recoveryRoutes:[{provider:'local',model:'fixture',effort:'low'}]});
   await h.say();assert.deepEqual(h.errors,[]);assert.deepEqual(h.executed,['one','two']);assert.equal(h.requests.length,4);
@@ -59,6 +67,7 @@ test('real DSH recovers truncation, consumes two tool results and preserves auth
   assert.equal(h.records.at(-1).outcome,'response-produced');
   const headers=h.events().filter(e=>e.type==='request/header');
   assert.equal(headers[0].data.header.config.reasoningEffort,'high');
+  assert.ok(h.events().some(e=>e.type==='command/done' && e.data.text?.includes('Saved reasoning: low; requested reasoning: high')));
   assert.equal(headers.at(-1).data.header.config.reasoningEffort,'low');
   assert.equal(h.events().at(-1).data.reason.kind,'max-tokens','document DSH sticky original reason');
   assert.equal(h.events().filter(e=>e.type==='turn/start').length,1,'no extra agent or follow-up turn');

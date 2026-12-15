@@ -789,6 +789,8 @@ class Window(QWidget):
             if reasoning:self.add_reasoning(reasoning,replace=True)
             self.reasoning_index=None
             text='\n'.join(p.get('text','') for p in data.get('message',{}).get('content',[]) if p.get('type')=='text')
+            # Some providers stream text but finalize with only reasoning or tool calls.
+            if not text and self.partial.strip():text=self.partial
             if text:
                 self.message_events[len(self.messages)]=event
                 self.messages.append(('Augmentor',text))
