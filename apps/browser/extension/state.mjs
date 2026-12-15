@@ -23,9 +23,14 @@ export const HOST = 'com.augmentor.agent'
 export function storedHarness(saved){
   // Preserve a retired selection until the user chooses a supported engine.
   // Never interpret an old engine's session/model keys as another engine's data.
-  if(saved['augmentor-harness']&&!['pi','ah','dsh','codex'].includes(saved['augmentor-harness']))return null
-  if(['pi','ah','codex'].includes(saved['augmentor-harness']))return saved['augmentor-harness']
-  return saved['augmentor-harness']==='dsh'?'dsh':'ah'
+  const choice=saved['augmentor-harness']
+  if(choice!=null)return ['pi','ah','dsh','codex'].includes(choice)?choice:null
+  // Older DSH releases predate the selector and used only unsuffixed keys.
+  const session=saved[SESSION_STORAGE_KEY],selection=saved[MODEL_STORAGE_KEY]
+  if(typeof session==='string'&&session.trim())return 'dsh'
+  if(typeof selection?.provider==='string'&&selection.provider.trim()&&
+     typeof selection.model==='string'&&selection.model.trim())return 'dsh'
+  return 'ah'
 }
 
 // The model the sidecar runs on: a {provider, model} pair from the DSH app's
