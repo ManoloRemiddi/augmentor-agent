@@ -7,6 +7,7 @@ import fcntl
 import hashlib
 import importlib.util
 import json
+import runpy
 import os
 from pathlib import Path
 import shutil
@@ -131,6 +132,7 @@ def stage(source, source_ref, python=None, node=None):
         for key in ('python', 'node'):
             path = Path(config[key])
             if path.is_relative_to(source): config[key] = str(temporary/path.relative_to(source))
+        runpy.run_path(str(Path(__file__).with_name('check-session-assets.py')))['check_session_assets'](temporary)
         config['version'] = read(temporary/'release/product.json')['version']
         check(config)
         files = inventory(temporary)

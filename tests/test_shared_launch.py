@@ -41,6 +41,9 @@ class SharedLaunchTests(unittest.TestCase):
         (native/'window.py').write_text('# --ensure-running\n');(native/'controller.py').write_text('# Authored component fixture\n')
         lifetime=source/'services/lifecycle/lease.py';lifetime.parent.mkdir(parents=True)
         lifetime.write_text('# Independently authored preflight fixture\ndef hold(_kind): pass\n')
+        (source/'config').mkdir(exist_ok=True)
+        for name in ('agent-persona.md','browser-recovery.md'):
+            (source/'config'/name).write_text('Synthetic session instructions.')
         (source/'release').mkdir();(source/'release/product.json').write_text('{"version":"authored"}')
         mobile=source/'apps/mobile/start.py';mobile.parent.mkdir(parents=True)
         mobile.write_text("# Independently authored supervisor\nimport os,json,sys,shutil\nprint(json.dumps({'argv':sys.argv[1:],'node':shutil.which('node'),'shared':os.environ.get('AUGMENTOR_SHARED_DATA'),'voice':os.environ.get('AUTHORED_VOICE_KEEP')}))\n")

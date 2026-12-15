@@ -24,12 +24,30 @@ class DeploymentTests(unittest.TestCase):
         self.source=self.home/'candidate'
         (self.source/'apps/native/augmentor_linux').mkdir(parents=True)
         (self.source/'apps/native/augmentor_linux/window.py').write_text('--ensure-running')
+        (self.source/'config').mkdir(exist_ok=True)
+        for name in ('agent-persona.md','browser-recovery.md'):
+            (self.source/'config'/name).write_text('Synthetic session instructions.')
         (self.source/'release').mkdir();(self.source/'release/product.json').write_text('{"version":"test"}')
         self.selected={'root':str(self.source),'python':'/venv/bin/python','node':'/usr/bin/node','dshService':'dsh-web.service'}
         self.tool.atomic(self.tool.DATA/'desktop.json',self.selected)
         self.check=patch.object(self.tool,'check');self.mock_check=self.check.start();self.addCleanup(self.check.stop)
 
     def stage(self):return self.tool.stage(self.source,'tested-fixture')
+
+    def test_missing_or_unreadable_session_assets_never_replace_the_selected_release(self):
+        for name in ('config/agent-persona.md','config/browser-recovery.md','release/product.json'):
+            path=self.source/name
+            original=path.read_bytes()
+            for body in (None,b'  ',b'\xff',b'x'*32769):
+                with self.subTest(name=name,body_length=len(body) if body else 0):
+                    if body is None:path.unlink()
+                    else:path.write_bytes(body)
+                    with self.assertRaisesRegex(ValueError,'Cannot stage chat'):
+                        self.stage()
+                    self.assertEqual(self.tool.read(self.tool.DATA/'desktop.json'),self.selected)
+                    self.assertEqual(list((self.tool.DATA/'releases').iterdir()),[])
+            path.write_bytes(original)
+        self.tool.verify(self.stage())
 
     def test_real_preflight_checks_the_same_package_lease_as_native_startup(self):
         (self.source/'apps/native/augmentor_linux/window.py').write_text('# --ensure-running\n')

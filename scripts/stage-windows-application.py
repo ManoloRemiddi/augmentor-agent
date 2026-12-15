@@ -6,6 +6,7 @@ Defaults to a development candidate. Public preview requires explicit opt-in.
 """
 import argparse
 import json
+import runpy
 from pathlib import Path
 import shutil
 import subprocess
@@ -46,6 +47,7 @@ def main():
             shutil.copytree(source, destination, dirs_exist_ok=True,
                 ignore=shutil.ignore_patterns('__pycache__', '*.pyc', '.git', 'node_modules', 'test', 'tests'))
         else: shutil.copy2(source, destination)
+    runpy.run_path(str(Path(__file__).with_name('check-session-assets.py')))['check_session_assets'](target)
     import importlib.util
     spec=importlib.util.spec_from_file_location('handy_stage',ROOT/'scripts/stage-handy.py')
     handy=importlib.util.module_from_spec(spec);spec.loader.exec_module(handy)

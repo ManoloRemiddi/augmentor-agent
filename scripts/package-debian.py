@@ -9,6 +9,7 @@ import argparse
 import base64
 import hashlib
 import json
+import runpy
 import os
 from pathlib import Path
 import re
@@ -185,6 +186,7 @@ def build(output):
             copy(ROOT / name, app / name)
         for name in ('desktop-capabilities.json', 'desktop-capabilities.LICENSE'):
             copy(ROOT / 'release/dsh' / name, app / 'release/dsh' / name)
+        runpy.run_path(str(Path(__file__).with_name('check-session-assets.py')))['check_session_assets'](app)
         subprocess.run([sys.executable,str(ROOT/'scripts/stage-handy.py'),str(app)],check=True)
         node_runtime(app, configuration, cache)
         native_notices(app, configuration)
