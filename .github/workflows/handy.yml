@@ -6,7 +6,7 @@ on:
     inputs:
       platforms:
         type: string
-        default: '["ubuntu-24.04", "macos-14", "windows-2022"]'
+        default: '["ubuntu-24.04", "macos-15", "windows-2022"]'
 permissions:
   contents: read
 jobs:
@@ -14,7 +14,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: ${{ fromJSON(inputs.platforms || '["ubuntu-24.04", "macos-14", "windows-2022"]') }}
+        os: ${{ fromJSON(inputs.platforms || '["ubuntu-24.04", "macos-15", "windows-2022"]') }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 60
     steps:

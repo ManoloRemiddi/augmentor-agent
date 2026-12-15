@@ -8,6 +8,10 @@ For a non-text final assistant message Desktop keeps the exact text already stre
 
 Based on 744ca021. Both regressions reproduced before the change. Linux passed 47 Qt and reply checks plus 38 DSH tests with local providers. The offscreen native Desktop reply test also passed with a Mac ARM packaged runtime. No external provider, Windows installer, or session persistence change was qualified by these tests.
 
+## Model picker regression 50
+
+Against 744ca021, grouped catalogs raised a TypeError when scaling a list item. Group headings now take their font scale from the picker. On Linux with PySide6 6.8.2.1 the actual offscreen Desktop preview opened, filtered and selected a fixture model ten times. The 36 window, scale and catalog tests passed. Windows packaging and real provider connections require separate qualification. No installer changed.
+
 ## October 5 dictation repair downloads — live
 
 The owner confirmed the recording overlay and authorized publication. PR #39

@@ -21,7 +21,7 @@ jobs:
   handy:
     uses: ./.github/workflows/handy.yml
     with:
-      platforms: '["ubuntu-24.04", "macos-14"]'
+      platforms: '["ubuntu-24.04", "macos-15"]'
   linux:
     needs: handy
     runs-on: ubuntu-24.04
@@ -87,7 +87,7 @@ jobs:
           docker run --rm -v "$bundle:/bundle:ro" -v "$PWD/release/prove-complete-container.sh:/proof.sh:ro" "$image" bash /proof.sh
   macos:
     needs: handy
-    runs-on: macos-14
+    runs-on: macos-15
     timeout-minutes: 50
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
