@@ -26,13 +26,13 @@ jobs:
   handy:
     uses: ./.github/workflows/handy.yml
     with:
-      platforms: '["macos-14"]'
+      platforms: '["macos-15"]'
   bundled-runtime:
     needs: handy
     strategy:
       fail-fast: false
       matrix:
-        os: [macos-14, macos-26]
+        os: [macos-15, macos-26]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 35
     steps:

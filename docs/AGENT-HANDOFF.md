@@ -2,6 +2,10 @@
 
 # Start here: agent handoff
 
+## Model picker regression 50
+
+Against 744ca021, grouped catalogs raised a TypeError when scaling a list item. Group headings now take their font scale from the picker. On Linux with PySide6 6.8.2.1 the actual offscreen Desktop preview opened, filtered and selected a fixture model ten times. The 36 window, scale and catalog tests passed. Windows packaging and real provider connections require separate qualification. No installer changed.
+
 ## October 5 dictation repair downloads — live
 
 The owner confirmed the recording overlay and authorized publication. PR #39
