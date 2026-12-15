@@ -40,6 +40,9 @@ def candidate(root, arch, *, public_preview=False):
         raise ValueError('Use the matching explicitly staged native distribution profile.')
     for name in ('Augmentor.exe', 'AugmentorBrowserHost.exe', 'python/python.exe',
                  'node/node.exe', 'powershell/pwsh.exe', 'updater/WinSparkle.dll',
+                 'apps/harness/index.html', 'apps/harness/app.js', 'apps/harness/browser-access.js',
+                 'dist/harness-web/assets.json', 'dist/harness-web/dsh-gui.js', 'dist/harness-web/dsh-gui.css',
+                 'scripts/ah-connection.py', 'apps/native/augmentor_linux/ah_connection.py',
                  'dsh/payload.json', 'scripts/launch-windows.py', 'scripts/windows-local-health.py',
                  'scripts/windows-inspect-payload.py', 'scripts/windows-recover-source.py',
                  'services/lifecycle/source_restoration.py', 'services/lifecycle/payload_integrity.py',

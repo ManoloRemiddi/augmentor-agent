@@ -38,7 +38,7 @@ def main():
             if not destination.exists(): shutil.move(str(source), str(destination))
             elif source.is_dir(): shutil.copytree(source, destination, dirs_exist_ok=True)
             else: shutil.copy2(source, destination)
-    for name in ('dist', 'apps/native', 'apps/browser', 'scripts', 'services', 'adapters', 'config',
+    for name in ('dist', 'apps/native', 'apps/browser', 'apps/harness', 'scripts', 'services', 'adapters', 'config',
                  'docs', 'licenses', 'LICENSE', 'README.md', 'release/product.json', 'release/windows', 'release/dsh'):
         source, destination = ROOT/name, target/name
         destination.parent.mkdir(parents=True, exist_ok=True)

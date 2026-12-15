@@ -3,6 +3,8 @@
 import importlib.util
 import json
 from pathlib import Path
+import subprocess
+import sys
 import tempfile
 import unittest
 
@@ -19,7 +21,10 @@ class PackageTests(unittest.TestCase):
                       'customerDistribution':False,'qualificationStatus':'development-candidate'}
         self.write_release()
         for name in ('Augmentor.exe','AugmentorBrowserHost.exe','python/python.exe','node/node.exe',
-                     'powershell/pwsh.exe','updater/WinSparkle.dll','dsh/payload.json','scripts/launch-windows.py',
+                     'powershell/pwsh.exe','updater/WinSparkle.dll','apps/harness/index.html', 'apps/harness/app.js', 'apps/harness/browser-access.js',
+                                                                    'dist/harness-web/assets.json', 'dist/harness-web/dsh-gui.js', 'dist/harness-web/dsh-gui.css',
+                                                                    'scripts/ah-connection.py', 'apps/native/augmentor_linux/ah_connection.py',
+                                                                    'dsh/payload.json','scripts/launch-windows.py',
                      'scripts/windows-local-health.py','scripts/windows-inspect-payload.py',
                      'scripts/windows-recover-source.py','services/lifecycle/source_restoration.py',
                      'services/lifecycle/payload_integrity.py','services/lifecycle/recovery_source.py',
@@ -51,6 +56,15 @@ class PackageTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,'limitations'):
             package.candidate(self.root,'arm64',public_preview=True)
 
+    def test_missing_harness_surface_refuses_before_build(self):
+        for name in ('apps/harness/index.html','dist/harness-web/dsh-gui.js','scripts/ah-connection.py'):
+            with self.subTest(name=name):
+                path=self.root/name
+                path.unlink()
+                with self.assertRaisesRegex(ValueError,'Incomplete'):
+                    package.candidate(self.root,'arm64')
+                path.write_text('fixture')
+
     def test_partial_payload_refuses_before_build(self):
         (self.root/'node/node.exe').unlink()
         with self.assertRaisesRegex(ValueError,'Incomplete'):package.candidate(self.root,'arm64')
@@ -70,7 +84,11 @@ class PackageTests(unittest.TestCase):
         other=self.root.parent/'foreign';other.mkdir();(other/'secret').write_text('fixture')
         link=self.root/'redirected'
         try:link.symlink_to(other,target_is_directory=True)
-        except OSError as error:self.skipTest('This runner cannot create a test symlink: '+str(error))
+        except OSError as error:
+            if sys.platform != 'win32' or error.winerror != 1314:raise
+            # Standard Windows accounts can create a junction without symlink privileges.
+            subprocess.run(['cmd.exe','/d','/c','mklink','/J',str(link),str(other)],check=True,capture_output=True)
+            self.addCleanup(link.rmdir)
         with self.assertRaisesRegex(ValueError,'reparse/link'):package.candidate(self.root,'arm64')
         self.assertEqual((other/'secret').read_text(),'fixture')
 

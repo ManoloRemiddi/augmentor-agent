@@ -71,3 +71,12 @@ That implementation passes Linux full source **830 cases/824 passes/six explicit
 The provider can parse ahead of a normalized consumer that yields. The shared scheduling extension now also awaits the public `provider_stream_event` hook, before each parsed event is normalized. Pi's supported OpenAI stream adapter awaits this hook. A second actual-SDK/local HTTP regression sends sixteen buffered events: message hooks alone allow fifteen pending deltas; with parsed-provider scheduling, the pending normalized backlog is bounded at two in this fixture, and all sixteen deltas/exact final text still arrive. Both common regressions pass locally. This is a bounded fixture observation, not a universal provider guarantee. Custom providers that omit this public hook retain message-level fairness only. Checkpoints, original retention, cancellation deadlines and unknown/no-replay semantics remain unchanged.
 
 The held-worker test now prints only structural native-message/last-stop-reason and receipt-count diagnostics on unconfirmed settlement. It preserves the original cancelled assertion and all deadlines. Fresh broad source, ordinary stage and actual Windows qualification remain required for this increment. Complete live/physical/assembled/installed/platform/privacy and migration gates remain open; DSH and selected releases remain preserved.
+
+## Explicit registration qualification, December 2026
+
+Windows staging now includes the Harness application tree alongside the
+compiled web assets. Packaging checks for the HTML entry, browser access
+script, application script, built GUI, stylesheet, asset list and connection
+helpers. The Desktop and Browser source clients use the same authenticated
+pipe with a [protected registration](AH-DESKTOP-BROWSER.md). The x64 test
+attached to a running fixture. A complete installed startup remains pending.

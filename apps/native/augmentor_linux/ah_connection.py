@@ -73,11 +73,45 @@ def macos_launch_environment(home, agent):
     return values
 
 
+def windows_selection():
+    """Only attach to a registered running owner. No service or profile creation."""
+    from . import __version__, platform_runtime  # Registers the bundled services path.
+    from platform_adapters.windows_identity import private_file_descriptor, require_private_directory
+
+    def local(value):
+        if not isinstance(value, str) or not re.match(r'^[A-Za-z]:\\', value) or ':' in value[2:]:
+            raise ValueError('Harness requires an absolute local Windows path.')
+        return absolute(value)
+
+    path = local(os.environ.get('AUGMENTOR_AH_CONNECTION'))
+    require_private_directory(path.parent)
+    fd = private_file_descriptor(path, private_parent=False, share_write=False)
+    with os.fdopen(fd, 'rb') as stream:
+        raw = stream.read(65537)
+    if len(raw) > 65536:
+        raise ValueError('Harness connection record exceeds its size limit.')
+    record = json.loads(raw)
+    root = Path(__file__).resolve().parents[3]
+    if (record.get('schema') != 'augmentor-ah-connection/1' or record.get('version') != __version__
+            or local(record.get('root')) != root):
+        raise ValueError('The selected Harness registration does not match this installation.')
+    profile = record['profile']
+    for key in ('config','state','workspace','sharedState','sharedData'):
+        require_private_directory(local(profile[key]))
+    state = local(profile['state'])
+    if path.parent != state or local(profile['socket']) != state/'runtime.sock':
+        raise ValueError('The Harness connection is outside its registered state.')
+    return profile, str(root), __version__
+
+
 def selection():
     """Return non-secret IPC/profile metadata from the existing installation."""
     if sys.platform == 'win32':
-        raise ValueError('Augmentor Harness installation discovery on Windows is not available yet.')
-    if os.environ.get('AUGMENTOR_AH_CONNECTION'):
+        if not os.environ.get('AUGMENTOR_AH_CONNECTION'):
+            raise ValueError('No installed Windows Harness profile has been registered.')
+        profile, root, version = windows_selection()
+        start = None
+    elif os.environ.get('AUGMENTOR_AH_CONNECTION'):
         record = private_record(absolute(os.environ['AUGMENTOR_AH_CONNECTION']))
         if record.get('schema') != 'augmentor-ah-connection/1':
             raise ValueError('Unsupported Augmentor Harness connection record.')
@@ -116,15 +150,17 @@ def selection():
     else:
         raise ValueError('Connect an installed Harness using AUGMENTOR_AH_CONNECTION on this platform.')
     root = str(absolute(root))
-    for key in ('config', 'state', 'workspace', 'sharedState', 'sharedData'):
-        path = absolute(profile[key]); info = path.stat()
-        if not stat.S_ISDIR(info.st_mode) or info.st_uid != os.getuid():
-            raise ValueError('The registered Harness profile is unavailable.')
-        if key != 'workspace' and info.st_mode & 0o077:
-            raise ValueError('Harness state and configuration must be private.')
-    endpoint = absolute(profile['socket']); parent = endpoint.parent.stat()
-    if parent.st_uid != os.getuid() or parent.st_mode & 0o077:
-        raise ValueError('The Harness socket directory must be private and owned.')
+    endpoint = absolute(profile['socket'])
+    if sys.platform != 'win32':
+        for key in ('config', 'state', 'workspace', 'sharedState', 'sharedData'):
+            path = absolute(profile[key]); info = path.stat()
+            if not stat.S_ISDIR(info.st_mode) or info.st_uid != os.getuid():
+                raise ValueError('The registered Harness profile is unavailable.')
+            if key != 'workspace' and info.st_mode & 0o077:
+                raise ValueError('Harness state and configuration must be private.')
+        parent = endpoint.parent.stat()
+        if parent.st_uid != os.getuid() or parent.st_mode & 0o077:
+            raise ValueError('The Harness socket directory must be private and owned.')
     identity = hashlib.sha256(json.dumps([profile['config'], profile['state'], str(endpoint)]).encode()).hexdigest()
     return dict(schema='augmentor-ah-connection/1', profile={k:profile[k] for k in ('config','state','socket','workspace','sharedState','sharedData')},
                 root=root, version=version, binding=identity, start=start)

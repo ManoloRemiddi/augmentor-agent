@@ -1,5 +1,22 @@
 <!-- Copyright © 2026 Manolo Remiddi · SPDX-License-Identifier: LicenseRef-Augmentor-MIT-Resale-1.0 -->
 
+## Cross-platform qualification, 16 December 2026
+
+Local integration based on 47194049 combines the Harness draft and main. Keep
+the candidate private until release qualification finishes. Linux exercised
+sealed cold launch, occupied ports, crash recovery, stable restart and forced
+origin changes in disposable profiles. Browser checks cover fresh AH selection
+and preservation of older DSH profiles. Two builds with different temporary
+directories produced 158 identical web files. Real Chromium opened the patched
+spreadsheet parser and Metafolder UI.
+
+Both client adapters attached to the existing Mac LaunchAgent for a read-only
+protocol check. Eleven isolated adapter cases passed there. Windows x64 verified
+both clients against a running isolated Pi owner, two local model replies and
+ten registration and packaging tests. The installer still needs to register
+and start a Windows owner, and all packaged builds need installation and
+upgrade checks. See [client scope](AH-DESKTOP-BROWSER.md).
+
 ## Pi browser resubscription
 
 The earlier lost-watch report below now has a focused repair. The Windows x64

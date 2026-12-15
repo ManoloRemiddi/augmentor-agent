@@ -7,7 +7,9 @@
 Desktop **Settings → More → Connections & Home → Agent engine** and Browser
 **Settings → Harnesses → Browser harness** offer **Augmentor Harness** (`ah`),
 **DSH**, the retained **Pi (legacy profile)** and Codex development integration.
-AH is the default when there is no saved engine choice. Explicit saved choices
+Fresh profiles default to AH. Older profiles without an engine marker retain DSH
+when they have a saved DSH session ID or model selection. Reading a legacy
+profile leaves its original storage intact. Explicit saved choices
 (including DSH and named DSH entries) remain available. A busy or
 mutating conversation cannot switch owners. Workspace-embedded Browser profiles
 keep their registered engine and do not acquire standalone harness switching.
@@ -17,9 +19,17 @@ On MX, the connection follows the existing login controller's explicit review
 selection and verified launcher. It uses that entry's socket, model catalog,
 working folder and shared prompt/memory stores. On macOS, the adapter reads the
 installed `com.augmentor.Harness` LaunchAgent's explicit environment and current
-release selection. That adapter has authored metadata-fixture coverage; physical
-Mac Desktop/Browser adoption is not qualified by the MX proof. Windows discovery
-and installed adoption remain a separate platform gap.
+release selection. A physical Mac verified both client handshakes with the existing
+LaunchAgent. A fresh bundled install and an upgrade still need qualification.
+
+Windows source clients accept an explicit `AUGMENTOR_AH_CONNECTION` record
+for an already running owner. Use schema `augmentor-ah-connection/1` with
+the client installation root, matching version and profile. The record belongs
+in the protected state directory. Config, state, workspace, sharedState and
+sharedData must be private local directories. The pipe identity is derived
+from `state/runtime.sock`. The clients refuse unregistered profiles, reparse
+points, hard-linked records, changed roots, mismatched versions and unexpected
+endpoints. Installer registration and cold launch are still pending.
 
 Before any action, the client performs the Pi protocol handshake and compares
 the owner's reported profile directories and product version with the selected
