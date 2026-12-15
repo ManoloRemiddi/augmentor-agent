@@ -1,5 +1,14 @@
 <!-- Copyright © 2026 Manolo Remiddi · SPDX-License-Identifier: LicenseRef-Augmentor-MIT-Resale-1.0 -->
 
+## Pi Windows record performance
+
+The owner now reuses a single isolated Windows helper for private records. See
+[Harness timings and safeguards](AUGMENTOR-HARNESS.md#windows-record-latency).
+Windows x64 exercised the compiled source in an isolated profile and a returning
+browser session. Refreshing that tab was necessary after owner restart. Investigate
+automatic resubscription separately. This remains a source preview on the Harness
+branch. Public Desktop binaries and their DSH backend are unchanged.
+
 ## Windows Harness launcher, 15 December 2026
 
 The original open-harness command returned ENOENT on a live Windows x64 Pi session. The launcher now uses the shared owner transport, including the authenticated Windows relay. The new launcher test passed on Windows and Linux. A physical Windows browser session opened and answered a local model prompt after a host restart. This was an isolated source preview with a separately started memory service. It does not qualify a Windows Pi installer or replace the public Desktop backend.

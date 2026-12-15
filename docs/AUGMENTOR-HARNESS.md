@@ -1,5 +1,27 @@
 <!-- Copyright © 2026 Manolo Remiddi · SPDX-License-Identifier: LicenseRef-Augmentor-MIT-Resale-1.0 -->
 
+## Windows record latency
+
+On Windows the Pi owner starts one Python record helper over inherited pipes.
+A Node worker waits for the helper while the caller retains synchronous write
+ordering. Every operation still checks the private directory or file through
+the same Windows adapter. Each response must match the pending sequence.
+A transport failure or timeout invalidates the channel. Restart the owner and
+inspect saved state before retrying an uncertain operation. Standalone tools
+retain the one-shot adapter. Unix storage is unchanged.
+
+In a Windows 11 x64 source preview based on 0f47abe1, five short synthetic
+prompts to an already loaded local model launched 56 to 89 synchronous helpers
+per turn. Median elapsed time including history retrieval was 6.77 seconds.
+Two fresh sessions with reuse took 1.21 and 1.23 seconds at the median,
+with all ten requested answers exact. Startup, prompt caching and generation
+vary. This test measures one workload and includes polling.
+
+Run the compiled record-channel tests on Windows for actual private-file,
+hard-link and junction checks. Portable tests exercise ordering, oversized
+frames, uncertain acknowledgements and helper failures. These tests do not
+qualify a packaged installer.
+
 [Current MX export/Context review](HARNESS-MX-REVIEW.md#export-and-live-context-review--october-15)
 **20261015-211446-7474ddb2** runs public **681a858/application 8c159cb7**, unselected.
 It includes the original DSH session-download menu/dialog and `/export`, late
