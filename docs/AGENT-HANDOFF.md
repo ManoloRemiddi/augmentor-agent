@@ -6,11 +6,23 @@
 
 A one-second local check timed out before Windows could refuse a connection. With four seconds allowed, the stopped service refused the same connection in 2.03 to 2.05 seconds. The existing recovery path can then verify the saved owner and resume it. Timeouts and unknown listeners still block startup. Other platforms retain the previous deadline.
 
-On physical Windows 11 x64, the public preview reproduced the failure. With the new probe loaded alongside the installed picker candidate, Desktop restored the chat after a complete managed service drain, displayed the local model in the picker and answered a fresh prompt. The three probe tests passed on Windows. The combined recovery, window and model catalog suite passed on Linux. A full OS restart and a packaged build containing this probe remain separate checks.
+On physical Windows 11 x64 the public preview reproduced the failure. The installer from e3c75974 restored the chat twice from the normal Start menu shortcut after complete managed service shutdowns. The local service was listening by 9.80 and 9.38 seconds. Desktop filtered to the local model and used the previous answer correctly after restart. Three probe tests passed on Windows and macOS. A bound non-listener can time out on Darwin. The Linux recovery, window and catalog selection passed 57 tests. The combined build and a full OS restart require separate qualification.
+
+## Streamed reply display and provider defaults (issue 57)
+
+For a non-text final assistant message Desktop keeps the exact text already streamed. Final text still takes priority. History can recover this text only when chunk events are available. The DSH execution adapter treats unset and null reasoning efforts as the same provider default. Real differences still generate a notice.
+
+Based on 744ca021. Both regressions reproduced before the change. Linux passed 47 Qt and reply checks plus 38 DSH tests with local providers. The offscreen native Desktop reply test also passed with a Mac ARM packaged runtime. No external provider, Windows installer, or session persistence change was qualified by these tests.
 
 ## Model picker regression 50
 
 Against 744ca021, grouped catalogs raised a TypeError when scaling a list item. Group headings now take their font scale from the picker. On Linux with PySide6 6.8.2.1 the actual offscreen Desktop preview opened, filtered and selected a fixture model ten times. The 36 window, scale and catalog tests passed. Windows packaging and real provider connections require separate qualification. No installer changed.
+
+## Windows Browser staging under RedirectionGuard (issue 58)
+
+The Windows integration installer binds the staged Browser bundle to the three pinned ESM entries in the selected DSH and application directories. This keeps the original module instances and avoids creating junctions in the plugin. A changed import signature, dependency version or entry point requires review. If the selected installation moves, rerun setup. The product records hashes after binding. Linux and Mac staging are unchanged.
+
+Base e0d93693 reproduced WinError 448 at dsh-tools on Windows 11 x64 with RedirectionGuard enabled for the installer test process. With the change, install, reinstall and native Node plugin loading passed using pinned dependencies and fixture host inventory. Run scripts/windows-browser-staging-proof.py with the Windows payload Python and the payload directory as its argument. This does not cover the separate managed profile junction or prove end-to-end provisioning.
 
 ## Browser interaction ownership (issue 56)
 
