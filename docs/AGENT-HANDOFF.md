@@ -12,6 +12,12 @@ The Windows integration installer binds the staged Browser bundle to the three p
 
 Base e0d93693 reproduced WinError 448 at dsh-tools on Windows 11 x64 with RedirectionGuard enabled for the installer test process. With the change, install, reinstall and native Node plugin loading passed using pinned dependencies and fixture host inventory. Run scripts/windows-browser-staging-proof.py with the Windows payload Python and the payload directory as its argument. This does not cover the separate managed profile junction or prove end-to-end provisioning.
 
+## Browser interaction ownership (issue 56)
+
+When another window holds the conversation, the product endpoint returns HTTP 409 with X-Augmentor-Error set to interaction-owned. Browser explains how to switch conversations or start another chat. The draft stays available, the original owner retains control and no retry occurs. Other errors retain generic handling. Update both the product adapter and Browser host together.
+
+Base 744ca021 returned generic HTTP 400. A local Chromium test exercised the real chat and submit modules against the product handler with a fixture Desktop lease. The draft survived one rejected claim and an explicit claim succeeded after release. Full native messaging and packaged upgrades remain separate checks.
+
 ## October 5 dictation repair downloads — live
 
 The owner confirmed the recording overlay and authorized publication. PR #39
