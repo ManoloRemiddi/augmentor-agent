@@ -11,6 +11,40 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]/'services'))
 from recovery import RecoveryError, recover, repair_history, start_dsh, repair_adaptive_history, recover_saved_session
 from dsh.session_lease import session_write_lease
 
+class LoopbackProbeTests(unittest.TestCase):
+    def test_wait_for_windows_refusal(self):
+        from recovery import port_open
+        def delayed(address, timeout):
+            if timeout < 2.1:
+                raise TimeoutError()
+            raise ConnectionRefusedError()
+        with patch('recovery.sys.platform', 'win32'), patch('recovery.socket.create_connection', side_effect=delayed):
+            for host in ('127.0.0.1', '::1'):
+                self.assertFalse(port_open(host, 3080))
+
+    def test_bound_port_before_and_after_listen(self):
+        import socket
+        from recovery import port_open
+        with socket.socket() as listener:
+            listener.bind(('127.0.0.1', 0))
+            address = listener.getsockname()
+            # A bound non-listener can silently drop traffic on Darwin.
+            # Only the Windows recovery regression requires an explicit refusal.
+            if sys.platform == 'win32':
+                self.assertFalse(port_open(*address))
+            listener.listen()
+            self.assertTrue(port_open(*address))
+
+    def test_silence_is_not_refusal(self):
+        from recovery import port_open
+        with patch('recovery.socket.create_connection', side_effect=TimeoutError()) as connect:
+            for platform, host, delay in [('linux','127.0.0.1',1), ('darwin','::1',1),
+                                          ('win32','127.0.0.1',4), ('win32','example.invalid',1)]:
+                with patch('recovery.sys.platform', platform), self.assertRaises(RecoveryError):
+                    port_open(host, 3080)
+                connect.assert_called_with((host, 3080), timeout=delay)
+
+
 class HistoryRecoveryTests(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory(); self.addCleanup(self.tmp.cleanup)
