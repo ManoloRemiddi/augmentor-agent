@@ -2,6 +2,12 @@
 
 # Start here: agent handoff
 
+## Browser interaction ownership (issue 56)
+
+When another window holds the conversation, the product endpoint returns HTTP 409 with X-Augmentor-Error set to interaction-owned. Browser explains how to switch conversations or start another chat. The draft stays available, the original owner retains control and no retry occurs. Other errors retain generic handling. Update both the product adapter and Browser host together.
+
+Base 744ca021 returned generic HTTP 400. A local Chromium test exercised the real chat and submit modules against the product handler with a fixture Desktop lease. The draft survived one rejected claim and an explicit claim succeeded after release. Full native messaging and packaged upgrades remain separate checks.
+
 ## October 5 dictation repair downloads — live
 
 The owner confirmed the recording overlay and authorized publication. PR #39
