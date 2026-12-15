@@ -154,7 +154,7 @@ class Supervisor:
                         'exitCode': self.exit_code},
                 'companions': {name: {'running': name in self.companions,
                     'ownerProcessPid': self.companions[name].pid if name in self.companions else None,
-                    'exitCode': self.companion_exits.get(name)} for name in COMPANIONS}}
+                    'exitCode': self.companion_exits.get(name)} for name in (*COMPANIONS, 'ah')}}
 
     def start_companion(self, name):
         # Only fixed shipped programs can be launched by this private RPC.
@@ -262,7 +262,7 @@ class Supervisor:
         Read-only; no PID supplied by a caller can start or stop a process.
         The coordinator must already have reserved owner startup admission.
         """
-        if name not in ('dsh','voice', *COMPANIONS) or type(pid) is not int or pid <= 0:
+        if name not in ('dsh','voice','ah', *COMPANIONS) or type(pid) is not int or pid <= 0:
             raise ValueError('Unsupported component observation.')
         if self.admission.control('host.maintenance.status', {})['phase'] != 'prepared':
             raise ValueError('Reserve the background owner before observing its components.')
@@ -277,7 +277,7 @@ class Supervisor:
             if (win32event.WaitForSingleObject(process, 0) != win32event.WAIT_TIMEOUT or
                     not win32job.IsProcessInJob(process, child.job)):
                 raise ValueError('The process does not belong to the observed component.')
-            expected = self.root/'node/node.exe' if name in ('dsh','voice') else Path(runtime_python(self.root))
+            expected = self.root/'node/node.exe' if name in ('dsh','voice','ah') else Path(runtime_python(self.root))
             actual = Path(win32process.GetModuleFileNameEx(process, 0)).resolve()
             if os.path.normcase(str(actual)) != os.path.normcase(str(expected.resolve())):
                 raise ValueError('The observed component executable differs.')
@@ -306,6 +306,12 @@ class Supervisor:
             if action=='status':return self.status()
             with self.admission.work():
                 if action == 'start-dsh': self.start_dsh()
+                elif action == 'start-ah':
+                    self.status()
+                    if 'ah' not in self.companions:
+                        from platform_adapters.windows_harness import launch
+                        self.companions['ah'] = launch(self.root)
+                        self.companion_exits.pop('ah', None)
                 elif action == 'start-voice': self.start_voice()
                 elif action in ('start-prompts', 'start-memory'): self.start_companion(action.removeprefix('start-'))
                 elif action == 'stop-failed-setup':

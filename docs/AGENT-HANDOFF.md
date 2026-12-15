@@ -13,9 +13,12 @@ spreadsheet parser and Metafolder UI.
 Both client adapters attached to the existing Mac LaunchAgent for a read-only
 protocol check. Eleven isolated adapter cases passed there. Windows x64 verified
 both clients against a running isolated Pi owner, two local model replies and
-ten registration and packaging tests. The installer still needs to register
-and start a Windows owner, and all packaged builds need installation and
-upgrade checks. See [client scope](AH-DESKTOP-BROWSER.md).
+ten registration and packaging tests. Windows development staging now declares supervised AH
+startup. The x64 disposable copy passed concurrent Desktop and Browser
+startup, unsent-draft refusal, clean maintenance and repeat startup.
+Seventeen Windows registration and supervisor checks passed. The real Qt
+window returned five correct replies with a local model. All packaged builds
+still need installation and upgrade checks. See [client scope](AH-DESKTOP-BROWSER.md).
 
 ## Pi browser resubscription
 

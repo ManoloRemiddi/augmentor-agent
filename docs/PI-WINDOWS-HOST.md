@@ -80,3 +80,25 @@ script, application script, built GUI, stylesheet, asset list and connection
 helpers. The Desktop and Browser source clients use the same authenticated
 pipe with a [protected registration](AH-DESKTOP-BROWSER.md). The x64 test
 attached to a running fixture. A complete installed startup remains pending.
+
+## Development candidate startup
+
+The Windows development profile carries `windowsHarness=supervisor/1`.
+The launcher discards inherited source registrations and supplies its own
+private paths. The Windows supervisor serializes start requests, launches
+only the bundled runtime inside an owned Job and retains that Job until all
+helpers exit. The two clients check the reported profile and version. Setup
+does not import credentials or migrate DSH. The public preview has no
+automatic AH startup capability yet.
+
+Run `python/python.exe -I -Xutf8 -B scripts/windows-harness-proof.py` from
+the assembled Windows development directory. This uses a disposable profile
+and a synthetic model with no inference. Both clients must select a single
+process. An unsent draft must survive maintenance refusal. The coordinator
+verifies the Node process with the prepared supervisor before recording
+shutdown intent. It requires acknowledgment and observed Job exit before
+continuing. The proof repeats startup and clean shutdown on the same state.
+
+A manually assembled x64 test copy passed both cycles and a separate real Qt
+window exercised five local model prompts. Hosted builds, ARM64, upgrade,
+rollback and machine reboot remain separate release checks.

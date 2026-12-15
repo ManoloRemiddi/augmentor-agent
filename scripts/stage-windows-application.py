@@ -61,7 +61,7 @@ def main():
     product = json.loads((ROOT/'release/product.json').read_text(encoding='utf-8'))
     revision = subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=ROOT, text=True).strip()
     profile = json.loads((ROOT/'release/windows/public-preview.json').read_text(encoding='utf-8')) if args.public_preview else {
-        'qualificationStatus': 'development-candidate', 'customerDistribution': False}
+        'qualificationStatus': 'development-candidate', 'customerDistribution': False, 'windowsHarness': 'supervisor/1'}
     (target/'release.json').write_text(json.dumps({**product, **profile, 'sourceCommit': revision,
         'target': 'windows-'+args.arch}, indent=2)+'\n', encoding='utf-8')
     subprocess.run([sys.executable, '-Xutf8', '-B', str(ROOT/'scripts/build-windows-launcher.py'),

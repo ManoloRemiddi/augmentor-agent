@@ -107,10 +107,17 @@ def windows_selection():
 def selection():
     """Return non-secret IPC/profile metadata from the existing installation."""
     if sys.platform == 'win32':
-        if not os.environ.get('AUGMENTOR_AH_CONNECTION'):
-            raise ValueError('No installed Windows Harness profile has been registered.')
-        profile, root, version = windows_selection()
-        start = None
+        if os.environ.get('AUGMENTOR_AH_CONNECTION'):
+            profile, root, version = windows_selection()
+            start = None
+        else:
+            from . import __version__, platform_runtime
+            from platform_adapters.windows_harness import installed_profile
+            root = str(Path(__file__).resolve().parents[3])
+            profile, version = installed_profile(Path(root))
+            if version != __version__:
+                raise ValueError('The Windows Harness release does not match this client.')
+            start = 'windows-supervisor'
     elif os.environ.get('AUGMENTOR_AH_CONNECTION'):
         record = private_record(absolute(os.environ['AUGMENTOR_AH_CONNECTION']))
         if record.get('schema') != 'augmentor-ah-connection/1':
@@ -170,6 +177,10 @@ def ensure_running(expected):
     current = selection()
     if current != expected:
         raise ValueError('The selected Harness changed. Reconnect before continuing; no action was replayed.')
+    if sys.platform == 'win32' and current['start'] == 'windows-supervisor':
+        from platform_adapters.windows_harness import start
+        start(current)
+        return
     if not current['start']:
         raise ValueError('Start the registered Augmentor Harness application, then reconnect.')
     # The Linux opener owns seal, maintenance and duplicate-owner checks. Its

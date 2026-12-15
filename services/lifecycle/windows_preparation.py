@@ -70,6 +70,11 @@ class WindowsPreparation:
         to apply files: the installer needs the final exclusive lifetime lease.
         """
         self.check()
+        status=self.owner.exchange(json.dumps({'action':'status'}))
+        if status.get('companions',{}).get('ah',{}).get('running'):
+            from platform_adapters.windows_harness import drain
+            drain(self.root,self.owner,checkpoint,self.check)
+            self.check()
         order=[*self.windows,*self.browsers,
             *([self.dsh] if self.dsh is not None else []),
             *([self.voice] if self.voice is not None else []),*self.companions,self.owner]

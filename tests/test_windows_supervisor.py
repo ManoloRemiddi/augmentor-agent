@@ -17,6 +17,28 @@ from platform_adapters.transport import LocalSocket
 
 
 class SupervisorSafetyTests(unittest.TestCase):
+    def test_harness_uses_one_fixed_job_and_respects_maintenance(self):
+        supervisor=owner.Supervisor()
+        child=Mock(pid=789)
+        child.drained.return_value=False
+        with patch('platform_adapters.windows_harness.launch',return_value=child) as launch:
+            with self.assertRaises(ValueError):
+                supervisor.dispatch({'action':'start-ah','command':'untrusted'})
+            for _ in range(2):
+                info=supervisor.dispatch({'action':'start-ah'})['companions']['ah']
+                self.assertEqual(info['ownerProcessPid'],789)
+            launch.assert_called_once_with(supervisor.root)
+            control=lambda action:supervisor.dispatch({'action':'maintenance',
+                'method':'host.maintenance.'+action,'params':{'token':'c'*32}})
+            control('prepare')
+            with self.assertRaises(owner.MaintenanceBusy):
+                supervisor.dispatch({'action':'start-ah'})
+            with self.assertRaises(owner.MaintenanceBusy):
+                control('commit')
+            child.terminate.assert_not_called()
+            control('cancel')
+
+
     def test_coordinator_rejects_active_or_expired_reservation_acknowledgments(self):
         from lifecycle.windows_components import component_state
         valid={'protocol':'augmentor-component-maintenance/1','phase':'prepared','active':0,'expiresInSeconds':29.5}

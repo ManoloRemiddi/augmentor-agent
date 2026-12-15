@@ -29,7 +29,10 @@ in the protected state directory. Config, state, workspace, sharedState and
 sharedData must be private local directories. The pipe identity is derived
 from `state/runtime.sock`. The clients refuse unregistered profiles, reparse
 points, hard-linked records, changed roots, mismatched versions and unexpected
-endpoints. Installer registration and cold launch are still pending.
+endpoints. The Windows development candidate instead derives its profile from the sealed
+release capability and private launcher directories. Desktop and Browser can
+request the same supervised cold start there. Public previews do not yet
+advertise this capability.
 
 Before any action, the client performs the Pi protocol handshake and compares
 the owner's reported profile directories and product version with the selected

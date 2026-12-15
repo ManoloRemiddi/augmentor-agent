@@ -142,6 +142,11 @@ jobs:
         if: ${{ !cancelled() && steps.dsh.outcome == 'success' }}
         run: |
           & outputs/payload/python/python.exe -I -Xutf8 -B scripts/stage-windows-application.py --root outputs/payload --arch ${{ matrix.arch }}
+      - name: Race Desktop and Browser Harness startup and preserve unsent drafts
+        if: ${{ !cancelled() && steps.application.outcome == 'success' }}
+        run: |
+          & outputs/payload/python/python.exe -I -Xutf8 -B outputs/payload/scripts/windows-harness-proof.py
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
       - name: Check Browser installation under RedirectionGuard
         if: ${{ !cancelled() && steps.application.outcome == 'success' }}
         run: |
