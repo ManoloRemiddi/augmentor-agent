@@ -11,6 +11,31 @@ class WindowTests(unittest.TestCase):
     def setUpClass(cls):
         cls.app = QApplication.instance() or QApplication([])
 
+    def test_streamed_reply_survives_nontext_final_and_replay(self):
+        window = Window(preview=True)
+        self.addCleanup(window.close)
+        window.show()
+        self.app.processEvents()
+        chunks = ['Café ', 'retained  ']
+        for final, expected in [([], ''.join(chunks)),
+                                ([{'type':'tool-call','name':'fixture'}], ''.join(chunks)),
+                                ([{'type':'text','text':'canonical'}], 'canonical')]:
+            events = [{'seq':i,'type':'assistant/chunk',
+                       'data':{'chunk':{'type':'text-delta','text':part}}}
+                      for i, part in enumerate(chunks)]
+            events.append({'seq':2,'type':'assistant/message','data':{'message':{'content':final}}})
+            window.restore_recovery([], False)
+            for event in events:
+                window.on_event(event)
+                window.render_messages()
+            for replay in (False, True):
+                if replay:
+                    window.restore_recovery(events, False)
+                window.on_event(events[-1])
+                self.assertEqual(window.messages, [('Augmentor', expected)])
+                self.assertEqual(window.partial, '')
+                self.assertIn(expected.strip(), window.transcript.toPlainText())
+
     def test_windows_preview_without_handy_starts_no_dictation_or_tray(self):
         from unittest.mock import Mock, patch
         owner=SimpleNamespace(controller=object())

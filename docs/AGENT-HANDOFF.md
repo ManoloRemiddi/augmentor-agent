@@ -2,6 +2,12 @@
 
 # Start here: agent handoff
 
+## Streamed reply display and provider defaults (issue 57)
+
+For a non-text final assistant message Desktop keeps the exact text already streamed. Final text still takes priority. History can recover this text only when chunk events are available. The DSH execution adapter treats unset and null reasoning efforts as the same provider default. Real differences still generate a notice.
+
+Based on 744ca021. Both regressions reproduced before the change. Linux passed 47 Qt and reply checks plus 38 DSH tests with local providers. The offscreen native Desktop reply test also passed with a Mac ARM packaged runtime. No external provider, Windows installer, or session persistence change was qualified by these tests.
+
 ## October 5 dictation repair downloads — live
 
 The owner confirmed the recording overlay and authorized publication. PR #39
