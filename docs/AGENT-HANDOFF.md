@@ -2,6 +2,12 @@
 
 # Start here: agent handoff
 
+## Windows recovery after a stopped managed service
+
+A one-second local check timed out before Windows could refuse a connection. With four seconds allowed, the stopped service refused the same connection in 2.03 to 2.05 seconds. The existing recovery path can then verify the saved owner and resume it. Timeouts and unknown listeners still block startup. Other platforms retain the previous deadline.
+
+On physical Windows 11 x64, the public preview reproduced the failure. With the new probe loaded alongside the installed picker candidate, Desktop restored the chat after a complete managed service drain, displayed the local model in the picker and answered a fresh prompt. The three probe tests passed on Windows. The combined recovery, window and model catalog suite passed on Linux. A full OS restart and a packaged build containing this probe remain separate checks.
+
 ## Model picker regression 50
 
 Against 744ca021, grouped catalogs raised a TypeError when scaling a list item. Group headings now take their font scale from the picker. On Linux with PySide6 6.8.2.1 the actual offscreen Desktop preview opened, filtered and selected a fixture model ten times. The 36 window, scale and catalog tests passed. Windows packaging and real provider connections require separate qualification. No installer changed.

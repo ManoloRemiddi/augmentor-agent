@@ -2,6 +2,7 @@
 """Local runtime diagnosis and reversible storage repair; no prompt replay."""
 import contextlib
 import hashlib
+import ipaddress
 import json
 import os
 from pathlib import Path
@@ -148,8 +149,15 @@ def repair_history(home, emit):
 
 
 def port_open(host, port):
+    # A stopped Windows loopback service can take over two seconds to
+    # refuse a connection. Match the DSH HTTP check, keeping timeouts fatal.
+    timeout = 1
+    if sys.platform == 'win32':
+        with contextlib.suppress(ValueError):
+            if ipaddress.ip_address(host).is_loopback:
+                timeout = 4
     try:
-        with socket.create_connection((host, port), timeout=1): return True
+        with socket.create_connection((host, port), timeout=timeout): return True
     except ConnectionRefusedError: return False
     except OSError as error:
         raise RecoveryError('Could not verify the local runtime port: '+str(error)) from error
