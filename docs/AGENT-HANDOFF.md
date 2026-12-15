@@ -6,6 +6,12 @@
 
 Against 744ca021, grouped catalogs raised a TypeError when scaling a list item. Group headings now take their font scale from the picker. On Linux with PySide6 6.8.2.1 the actual offscreen Desktop preview opened, filtered and selected a fixture model ten times. The 36 window, scale and catalog tests passed. Windows packaging and real provider connections require separate qualification. No installer changed.
 
+## Windows Browser staging under RedirectionGuard (issue 58)
+
+The Windows integration installer binds the staged Browser bundle to the three pinned ESM entries in the selected DSH and application directories. This keeps the original module instances and avoids creating junctions in the plugin. A changed import signature, dependency version or entry point requires review. If the selected installation moves, rerun setup. The product records hashes after binding. Linux and Mac staging are unchanged.
+
+Base e0d93693 reproduced WinError 448 at dsh-tools on Windows 11 x64 with RedirectionGuard enabled for the installer test process. With the change, install, reinstall and native Node plugin loading passed using pinned dependencies and fixture host inventory. Run scripts/windows-browser-staging-proof.py with the Windows payload Python and the payload directory as its argument. This does not cover the separate managed profile junction or prove end-to-end provisioning.
+
 ## Browser interaction ownership (issue 56)
 
 When another window holds the conversation, the product endpoint returns HTTP 409 with X-Augmentor-Error set to interaction-owned. Browser explains how to switch conversations or start another chat. The draft stays available, the original owner retains control and no retry occurs. Other errors retain generic handling. Update both the product adapter and Browser host together.
