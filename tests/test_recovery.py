@@ -210,6 +210,20 @@ class ControllerRecoveryTests(unittest.TestCase):
         self.assertEqual(controller.session,'owned');self.assertIsNone(controller.unavailable_session)
         controller.close()
 
+    def test_ready_signal_allows_immediate_send_after_recovery(self):
+        from augmentor_linux.controller import Controller
+        client=Mock()
+        client.saved_chats.return_value=[]
+        client.model_catalog.return_value={}
+        controller=Controller(client=client)
+        self.addCleanup(controller.close)
+        controller.subscribe=lambda sid:setattr(controller,'connected',True)
+        at_ready=[]
+        controller.connection.connect(lambda online:at_ready.append(
+            (online,controller.recovery_lock.locked(),controller.recover_buffer)))
+        controller.recover_connection()
+        self.assertEqual(at_ready,[(True,False,None)])
+
     def test_dsh_refusal_starts_runtime_without_resending_a_prompt(self):
         from augmentor_linux.controller import Controller
         import urllib.error

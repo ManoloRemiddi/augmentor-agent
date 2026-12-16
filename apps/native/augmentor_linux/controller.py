@@ -495,11 +495,17 @@ class Controller(QObject):
             try:self.saved_ids=set(self.client.saved_chats())
             except ContractError:pass
             self.session_info.emit({'sessionId':sid,'saved':sid in self.saved_ids,'readOnly':self.read_only})
-            self.last_connection_error='';self.online=True;self.connection.emit(True);self.busy.emit(self.running)
-            self.status.emit('Working…' if self.running else 'Ready')
         finally:
             with self.events_lock:self.recover_buffer=None
             self.recovery_lock.release()
+        # A queued Qt slot can submit immediately when the connection is ready.
+        # Finish restoring the event stream and release the send guard first.
+        if self.closed or not self.connected:return
+        self.last_connection_error=''
+        self.online=True
+        self.connection.emit(True)
+        self.busy.emit(self.running)
+        self.status.emit('Working…' if self.running else 'Ready')
 
     @admitted
     def prepare_voice(self, selection, provider='local', *, cancelled=None):
