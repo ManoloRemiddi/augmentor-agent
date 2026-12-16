@@ -32,8 +32,9 @@ test('missing or disabled browser storage keeps private-link authentication avai
  const access=browserAccess(new URLSearchParams({token}),denied,denied);assert.equal(access.token,token);assert.doesNotThrow(()=>access.confirm({mode:'operator'}));
 });
 function descriptor(t,value={pid:123,url:'http://127.0.0.1:39121/#token='+token,origin:'http://127.0.0.1:39121'}){
- const root=mkdtempSync(join(tmpdir(),'augmentor-browser-key-')),path=join(root,'harness.json');
- t.after(()=>rmSync(root,{recursive:true,force:true}));privateDir(root);atomicJson(path,value);return {root,path};
+ // Windows cannot adopt a directory with inherited permissions.
+ const root=mkdtempSync(join(tmpdir(),'augmentor-browser-key-')),path=join(root,'private','harness.json');
+ t.after(()=>rmSync(root,{recursive:true,force:true}));privateDir(join(root,'private'));atomicJson(path,value);return {root,path};
 }
 test('a private legacy owner descriptor supplies the same bounded credential and port without rewriting it',t=>{
  const {path}=descriptor(t),before=readFileSync(path);assert.deepEqual(savedHarnessAccess(path),{token,port:39121});assert.deepEqual(readFileSync(path),before);assert.equal(savedHarnessAccess(path+'.missing'),undefined);
