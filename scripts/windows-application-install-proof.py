@@ -118,6 +118,7 @@ def main():
         with open_installed_source(data/'recovery', (install/'current/release.json').read_bytes(), target='windows-'+args.arch) as source:
             assert source.identity['sha256']==report['sha256']
             source_identity=source.identity
+            original_metadata=(install/"current/release.json").read_bytes()
         selection_bytes=(data/'recovery/selected-installer').read_bytes()
         stages.append('original-full-installer-retained')
         assert (install/'current/release.json').read_bytes() == (args.root/'release.json').read_bytes()
@@ -311,7 +312,9 @@ def main():
             assert not list((data/'health-probes').iterdir())
             report['localHealth']=health
             return True
-        archive=UpdateJournal.complete_verified(transaction,source_identity,source_identity,local_health)
+        from lifecycle.installed_source import complete_installed_update
+        archive=complete_installed_update(transaction,data/'recovery',source_identity,source_identity,
+            original_metadata=original_metadata,installed_metadata=metadata,verify_health=local_health)
         assert read_json(archive)['phase']=='complete' and not (transaction/'active.json').exists()
         report['archivedUpdate']=archive.name
         child=open_preview();ready();close_preview();child=None

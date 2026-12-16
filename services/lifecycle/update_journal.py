@@ -119,12 +119,20 @@ class UpdateJournal:
         except BaseException:
             self.close(); raise
 
+    def _require_current(self):
+        # A long-running observer may outlive a recovery or replacement.
+        # Never overwrite or archive a different transaction.
+        if self.record is not None and validate(read_json(self.path)) != self.record:
+            self.uncertain = True
+            raise ValueError('The active update changed. Its record was preserved.')
+
     def _write(self, record):
         if self.fd is None or self.uncertain:
             raise ValueError('The update writer is closed or has an unknown write outcome. Inspect the durable record.')
         record = deepcopy(record)
         record['updatedAt'] = datetime.now(timezone.utc).isoformat()
         validate(record)
+        self._require_current()
         try: atomic_json(self.path, record)
         except BaseException:
             # A namespace flush can fail after replacement. No in-memory state
@@ -183,6 +191,7 @@ class UpdateJournal:
         archive = self.directory/('cancelled-'+self.record['id']+'.json')
         if archive.exists() or archive.is_symlink():
             raise ValueError('A cancellation archive already exists. Both records were preserved.')
+        self._require_current()
         try: replace_file(self.path,archive)
         except BaseException:
             self.uncertain = True
@@ -226,6 +235,7 @@ class UpdateJournal:
             # Same-directory durable rename retains the finished record and
             # frees active.json only after completion. Failure is never retried
             # here: the next observer must inspect which name actually exists.
+            journal._require_current()
             replace_file(journal.path, archive)
             return archive
         finally: journal.close()

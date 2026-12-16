@@ -75,6 +75,28 @@ class UpdateJournalTests(unittest.TestCase):
         with self.journal() as next_attempt:
             self.assertNotEqual(next_attempt.record['id'],read_json(archive)['id'])
 
+    def test_cross_version_completion_preserves_replaced_update(self):
+        source = identity('0.2.13')
+        target = dict(identity('0.2.14'), sha256='c'*64, sourceCommit='d'*40)
+        with UpdateJournal(self.directory, source, target) as journal:
+            self.ready(journal)
+            journal.advance('apply-intent')
+        other = dict(read_json(journal.path), id='f'*48)
+        def changed(record):
+            atomic_json(journal.path, other)
+            return True
+        with self.assertRaisesRegex(ValueError, 'active update changed'):
+            UpdateJournal.complete_verified(self.directory, source, target, changed)
+        self.assertEqual(read_json(journal.path), other)
+        self.assertFalse(list(self.directory.glob('completed-*')))
+
+    def test_restore_compatibility_required_before_drain(self):
+        source = identity('0.2.13')
+        target = dict(identity('0.2.14'), dataSchema=2, readableDataSchemas=[1, 2])
+        with self.assertRaisesRegex(ValueError, 'migration plan'):
+            UpdateJournal(self.directory, source, target)
+        self.assertFalse((self.directory/'active.json').exists())
+
     def test_wrong_artifact_or_failed_health_preserves_unknown_application(self):
         with self.journal() as journal:
             self.ready(journal);journal.advance('apply-intent')

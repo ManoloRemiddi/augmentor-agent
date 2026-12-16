@@ -174,3 +174,24 @@ shortcut restoration and owned-shortcut removal. The run includes first-run file
 work and six clipboard/scroll cases. Evidence:
 `outputs/cross-platform/linux-wayland-reboot-4.log`. Current-artifact desktop
 capture/input/Stop acceptance remains separate.
+
+### Retained deployment checks in development
+
+The deployment helper now checks the selected inventory before replacing it and
+checks the retained inventory again after the connected rollback probe. A missing
+manifest on an inventoried release or a change to its fixed deployment fields
+blocks the switch. The shared store remains governed by its separate binding.
+
+For offline rehearsals, `services/dsh/product_binding.py` prepares a change to
+one explicitly identified product module path in a Cordis insert. It accepts
+block or flow mappings and preserves the surrounding bytes. It neither writes
+the profile nor establishes ownership of custom presets. Keep the existing
+preservation review, stopped-service checks and backup requirements. An edited
+Desktop or Browser preset still requires independent preservation review.
+
+On 16 December, a disposable Debian 13 rehearsal used the development helper
+with the published 0.2.13 and 0.2.14 packages. It refused rollback with the newer
+packages in place and restored the old selection after the paired downgrade.
+A separate offline rehearsal used 0.2.8 packages, a 0.2.11 personal Desktop
+build and synthetic DSH settings. It exercised the product path change in both
+directions. Neither run establishes reboot or real profile compatibility.

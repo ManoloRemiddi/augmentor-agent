@@ -286,3 +286,19 @@ then archives the original update unchanged after a distinct restoration receipt
 Windows pins the original record throughout final health. Template/full proofs
 now invoke this product action directly. Local checks pass; native observer,
 crash/breakaway, cross-version, disk/retention and customer UI qualification remain.
+
+### Installed upgrade completion in development
+
+The installed application proof now uses `complete_installed_update`. The caller
+must independently verify both release identities and metadata, observe installer
+exit and hold maintenance admission. The observer checks the selected installer
+and requires the old installer and matching release receipt before health runs.
+It checks selection again after health. The journal compares its active record
+before each transition and before archival. A different transaction stays
+available for recovery.
+
+The December 16 Windows x64 tests covered private receipt handling, missing
+rollback bytes, changed selection during health and a replaced update record.
+The cross-version cases use inert installer fixtures. Real cross-version Inno
+apply, rollback, profile continuity and reboot remain unqualified. The clean
+profile limitation for the public preview remains in effect.

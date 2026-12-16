@@ -188,10 +188,27 @@ def _activate(root, shared_binding):
     return _activate_checked(root,config,previous,raw)
 
 
+def verify_selection(selection):
+    """Check a retained deployment without changing its mutable shared binding."""
+    root = Path(selection['root'])
+    manifest = root/MANIFEST
+    if not manifest.exists() and 'artifactSha256' not in selection:
+        return  # Pre-inventory development selection.
+    if not manifest.is_file():
+        raise ValueError('Retained deployment manifest is missing.')
+    release = verify(root)
+    def fixed(value):
+        return {key:item for key,item in value.items() if key != 'sharedProfile'}
+    if (fixed(release['deployment']) != fixed(selection) or
+            selection.get('artifactSha256') != release['artifactSha256']):
+        raise ValueError('Retained desktop selection differs from its staged deployment.')
+
+
 def _activate_checked(root,config,previous,expected_bytes,final_check=lambda:None):
     check(config, connected=True)
     # Preflight is allowed to import modules but cannot alter staged files.
-    verify(root)
+    verify_selection(config)
+    verify_selection(previous)
     if (DATA/'desktop.json').read_bytes()!=expected_bytes:
         raise ValueError('Desktop selection changed during promotion; no selection was replaced.')
     final_check()
@@ -211,7 +228,7 @@ def rollback(shared_binding=None):
 
 def _rollback(shared_binding):
     previous = read(DATA/'desktop.previous.json')
-    if (Path(previous['root'])/MANIFEST).exists(): verify(Path(previous['root']))
+    verify_selection(previous)
     raw=(DATA/'desktop.json').read_bytes();current=json.loads(raw)
     if previous.get('sharedProfile')!=current.get('sharedProfile'):
         if shared_binding is None:raise ValueError('Shared-store rollback needs an explicit cold reverse binding manifest.')
@@ -232,6 +249,9 @@ def _rollback(shared_binding):
 
 def _rollback_checked(previous,current,expected_bytes,final_check=lambda:None):
     check(previous, connected=True)
+    verify_selection(previous)
+    if read(DATA/'desktop.previous.json') != previous:
+        raise ValueError('Retained selection changed during rollback.')
     if (DATA/'desktop.json').read_bytes()!=expected_bytes:raise ValueError('Desktop selection changed during rollback.')
     final_check()
     atomic(DATA/'desktop.json', previous)

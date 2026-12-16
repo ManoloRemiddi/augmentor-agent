@@ -123,3 +123,39 @@ def open_installed_source(recovery, release_bytes, *, target):
             raise ValueError('The retained installation targets a different OS or CPU.')
         installer, _, pinned = _open_retained(recovery, digest, expected_release=release_digest)
         return InstalledSource(installer, identity, release_digest, pinned)
+
+
+def complete_installed_update(directory, recovery, source, target, *,
+                              original_metadata, installed_metadata, verify_health):
+    """Finalize under independent maintenance admission after observed Setup exit.
+
+    Require the previous installer even when the new one appears healthy.
+    Both identities and metadata must come from the verified release pair.
+    This does not grant installer authority or infer trust from local receipts.
+    """
+    from .update_journal import UpdateJournal
+    source, target = artifact(source), artifact(target)
+    recovery = require_directory(Path(recovery))
+    if not callable(verify_health):
+        raise ValueError('Independent local health verification is required.')
+    original_digest = hashlib.sha256(original_metadata).hexdigest()
+    original = json.loads(original_metadata.decode('utf-8'), object_pairs_hook=_object)
+    if any(original.get(k) != v for k, v in source.items() if k != 'sha256'):
+        raise ValueError('Original metadata differs from the verified rollback source.')
+
+    def observe(record):
+        # The journal owns the writer lock here. Hold both installers through
+        # the health check and re-read selection before allowing completion.
+        with open_installed_source(recovery, installed_metadata, target=target['target']) as selected:
+            if selected.identity != target:
+                raise ValueError('Installed selection differs from the verified update target.')
+            _, _, fd = _open_retained(recovery, source['sha256'], expected_release=original_digest)
+            try:
+                if verify_health(record) is not True:
+                    return False
+                with open_installed_source(recovery, installed_metadata, target=target['target']) as after:
+                    return after.identity == target
+            finally:
+                os.close(fd)
+
+    return UpdateJournal.complete_verified(directory, source, target, observe)
