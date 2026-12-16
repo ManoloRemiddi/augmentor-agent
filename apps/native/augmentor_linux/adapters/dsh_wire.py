@@ -210,10 +210,12 @@ class EventStream:
                 event=None
                 if frame.get('type')=='event' and frame['event']['seq']>cursor:
                     event=frame['event'];cursor=event['seq']
-                elif frame.get('type')=='assistant-stream' and frame['frame']['type']=='start':
-                    event={'type':'assistant/start','time':frame['frame']['time'],'data':{}}
-                elif frame.get('type')=='assistant-stream' and frame['frame']['type']=='chunk':
-                    event={'type':'assistant/chunk','time':frame['frame']['time'],'data':{'chunk':frame['frame']['chunk']}}
+                elif frame.get('type')=='assistant-stream' and frame['frame']['type'] in ('start','chunk'):
+                    # Live frames may omit the timestamp. Only persisted events advance the cursor.
+                    live=frame['frame']
+                    data={} if live['type']=='start' else {'chunk':live['chunk']}
+                    event={'type':'assistant/'+live['type'],'data':data}
+                    if 'time' in live:event['time']=live['time']
                 if event:
                     self.on_frame({'type':'server-request','method':'session/event','payload':{'sessionId':self.session,'event':event}})
                     if event['type'] in ('turn/start','turn/end'):

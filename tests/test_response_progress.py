@@ -81,7 +81,8 @@ class ResponseProgressTests(unittest.TestCase):
             'session/control':iter([{'type':'baseline','value':{}}]),
             'session/follow':iter([{'type':'snapshot','cursor':0},
                 {'type':'assistant-stream','frame':{'type':'start','time':1}},
-                {'type':'assistant-stream','frame':{'type':'chunk','time':2,'chunk':{'type':'reasoning-delta','text':'Thought'}}}])}
+                {'type':'assistant-stream','frame':{'type':'start'}},
+                {'type':'assistant-stream','frame':{'type':'chunk','chunk':{'type':'reasoning-delta','text':'Thought'}}}])}
         client=SimpleNamespace(remote=SimpleNamespace(stream=lambda name,args:sock(name),item=lambda socket:next(responses[socket.name])),call=lambda *args:{'items':[]})
         def receive(frame):
             frames.append(frame)
@@ -90,5 +91,8 @@ class ResponseProgressTests(unittest.TestCase):
         with patch('augmentor_linux.adapters.dsh_wire.threading.Thread',return_value=Mock()):stream._run()
         self.assertIsNone(stream.failure)
         events=[f['payload']['event'] for f in frames if f.get('method')=='session/event']
-        self.assertEqual([e['type'] for e in events],['assistant/start','assistant/chunk'])
+        self.assertEqual([e['type'] for e in events],['assistant/start','assistant/start','assistant/chunk'])
+        self.assertEqual(events[0]['time'],1)
+        self.assertTrue(all('time' not in e for e in events[1:]))
+        self.assertEqual(events[-1]['data']['chunk']['text'],'Thought')
         self.assertTrue(all('seq' not in e for e in events))

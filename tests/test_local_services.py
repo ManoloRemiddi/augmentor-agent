@@ -300,7 +300,8 @@ class WindowsClientOwnershipTests(unittest.TestCase):
                     memory = node_call('memory.dual.describe')  # Node cold start.
                     handle(memory['pid'])
                     status = supervisor.request('status', owner=endpoint)
-                    self.assertTrue(all(item['running'] for item in status['companions'].values()))
+                    self.assertEqual({name for name, item in status['companions'].items() if item['running']}, {'prompts','memory'})
+                    self.assertFalse(status['companions']['ah']['running'])
                     saved = node_call('prompts.save', {'name': 'owned', 'content': 'Preserve café 日本語'})
                     self.assertEqual(client.call('prompts.list'), saved)
                     # A deliberate service fault must not lose committed data or

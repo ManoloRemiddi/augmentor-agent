@@ -34,6 +34,14 @@ disposable application copy with bundled runtimes. Qualify actual installers,
 upgrades, reboot recovery and packaged network behavior separately. Managed
 DSH setup under Windows RedirectionGuard still has issue #58.
 
+Hosted Windows x64 and ARM64 at d749bd19 exposed an outdated service
+expectation. Prompts and memory must start without launching AH. The Windows
+notice inventory now includes the pinned sharp and LibreOfficeKit inputs.
+The two hosted Mac versions also caught live DSH frames without timestamps.
+The repaired reader preserved the reply through an actual Mac Qt approval,
+question, fork and continuation in an isolated development bundle. Test both
+hosted architectures again before drawing package conclusions.
+
 ## Pi browser resubscription
 
 The earlier lost-watch report below now has a focused repair. The Windows x64
