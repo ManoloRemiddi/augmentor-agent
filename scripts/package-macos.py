@@ -75,13 +75,21 @@ def build_launcher(destination, component, minimum_macos):
         '@rpath/'+library.name, str(destination)], check=True)
 
 
+def start_guide(version):
+    guide = (ROOT/'docs/MACOS-PREVIEW.html').read_text(encoding='utf-8')
+    if f'<p>Version {version} ·' not in guide:
+        raise ValueError('Review the Mac installation guide for this app version.')
+    return guide
+
+
 def disk_image(app, destination):
     """Read-only drag-install image; development status is explicit in its name."""
     with tempfile.TemporaryDirectory(prefix='augmentor-dmg-', dir=destination.parent) as temporary:
         stage = Path(temporary)
         subprocess.run(['ditto', str(app), str(stage/app.name)], check=True)
         (stage/'Applications').symlink_to('/Applications', target_is_directory=True)
-        shutil.copy2(ROOT/'docs/MACOS-PREVIEW.html', stage/'Start here.html')
+        version = plistlib.loads((app/'Contents/Info.plist').read_bytes())['CFBundleShortVersionString']
+        (stage/'Start here.html').write_text(start_guide(version),encoding='utf-8')
         subprocess.run(['hdiutil', 'create', '-quiet', '-volname', 'Augmentor Agent Preview',
             '-srcfolder', str(stage), '-format', 'UDZO', str(destination)], check=True)
     subprocess.run(['hdiutil', 'verify', '-quiet', str(destination)], check=True)

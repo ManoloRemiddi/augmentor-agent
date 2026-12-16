@@ -4,15 +4,14 @@
 
 Augmentor Agent Desktop and Augmentor Agent Browser share a local Prompt Library
 and support DSH and Pi. Linux, macOS and Windows share the application source. The
-[Windows 11 x64/ARM64 public preview](docs/WINDOWS-PREVIEW.md) has explicit
+[Windows 11 x64/ARM64 preview candidate](docs/WINDOWS-PREVIEW.md) has explicit
 installation and feature limits.
 This repository maintains both interfaces and their harness adapters.
 
-DSH is the full-featured release target. Pi supports a declared subset; extensions
-for features that currently require DSH plugins are future work. OpenCode support
-has been retired, with its existing user data retained. An Apple silicon
-[macOS preview](docs/MACOS-PREVIEW-2-RELEASE.md) is available with explicit
-first-launch approval and manual browser-extension setup.
+On the 0.2.14 candidate, new profiles use Augmentor Harness (Pi).
+Existing DSH users can keep their setup. The [Mac installation guide](docs/MACOS-PREVIEW.html)
+covers Apple silicon, first-launch approval and manual browser setup.
+For published versions and checksums, see [Releases](https://github.com/ManoloRemiddi/augmentor-agent/releases).
 
 Augmentor is currently a **development preview**. The release manifest is
 [release/product.json](release/product.json). The Linux packages bundle the tested
@@ -49,14 +48,10 @@ cd augmentor-agent
 
 ## Install and use
 
-[0.2.12 desktop flare correction and upgrade guidance](docs/RELEASE-0.2.12.md).
-
-For a fresh Debian 13 amd64 installation, start with the
-[complete Desktop + Browser setup](docs/COMPLETE-INSTALL.md), including pinned DSH,
-plugins and optional local voice/dual-memory provisioning. Existing installations
-use the reviewed update/migration path.
-
-For individual packages, use the [Debian package guide](docs/LINUX-PACKAGES.md) and
+For the 0.2.14 candidate on Debian 13 amd64, use the matching
+[Debian packages and Browser extension](docs/LINUX-PACKAGES.md). The same
+guide covers migration from the [legacy complete installer](docs/COMPLETE-INSTALL.md)
+and paired rollback. For new setups see the
 [guided model connection](docs/FIRST-RUN.md). Choose a model before sending a task.
 **Settings → Recover connection** checks the runtime, repairs verified duplicate
 history files with backups, and reconnects without resending messages. See the
@@ -90,13 +85,10 @@ independent [beta assignments](docs/PRIVATE-BETA.md) remain release gates.
 See the [cross-platform release plan](docs/CROSS-PLATFORM-RELEASE-PLAN.md) for Linux
 distro coverage, macOS/Windows backends and public browser/OS downloads.
 
-## September desktop development
+## Desktop features
 
-The current development branch includes [Resonant Voice](https://github.com/ManoloRemiddi/resonant-voice)
-for local speech, hold-to-record and slide-to-lock controls, voice selection and
-delivery, plus optional native [hands-free conversation](docs/HANDS-FREE-IMPLEMENTATION.md).
-The existing DSH session remains the conversational agent. Speech model licensing
-is separate from the Augmentor application code; see the voice repository before distribution.
+Use Handy to dictate prompts. The agent replies in text. Spoken replies and
+hands-free conversation are paused in the 0.2.14 candidate.
 
 Other accumulated work includes [skins and appearance](docs/SKINS.md),
 [second-window behavior](docs/SECOND-WINDOW.md), configurable shortcuts,

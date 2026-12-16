@@ -12,6 +12,14 @@ builder=importlib.util.module_from_spec(spec);spec.loader.exec_module(builder)
 
 
 class ApplicationInventoryTests(unittest.TestCase):
+    def test_dmg_guide_matches_product_and_refuses_other_versions(self):
+        version=json.loads((builder.ROOT/'release/product.json').read_text())['version']
+        guide=builder.start_guide(version)
+        self.assertIn('Connect a model',guide)
+        self.assertNotIn('Install and start DSH',guide)
+        with self.assertRaisesRegex(ValueError,'installation guide'):
+            builder.start_guide('999.0.0')
+
     def test_hashed_wheel_lock_matches_packaged_environment(self):
         root=Path(__file__).resolve().parents[1]
         normalize=lambda name:name.lower().replace('_','-').replace('.','-')
