@@ -1,5 +1,6 @@
 # Copyright © 2026 Manolo Remiddi · SPDX-License-Identifier: LicenseRef-Augmentor-MIT-Resale-1.0
 import json
+import sqlite3
 from pathlib import Path
 import sys
 import tempfile
@@ -320,6 +321,40 @@ class HindsightTests(unittest.TestCase):
             self.assertIn('Preserve corrections and uncertainty', bank['pages'][0]['source_query'])
         with self.store.connect() as db:
             self.assertEqual([row[0] for row in db.execute('SELECT ready FROM hindsight_banks')], [3, 3])
+
+
+class SchemaTransactionTests(unittest.TestCase):
+    def test_denied_ddl_rolls_back_its_group_and_allows_clean_retry(self):
+        for first, denied in [('settings', 'sessions'),
+                              ('hindsight_destination', 'hindsight_banks'),
+                              ('memory_eligible', 'memory_jobs')]:
+            with self.subTest(table=denied), tempfile.TemporaryDirectory() as directory:
+                path = Path(directory)/'journal.sqlite3'
+
+                class Interrupted(HindsightMemory):
+                    @contextmanager
+                    def connect(self):
+                        with super().connect() as db:
+                            def authorize(action, table, *_):
+                                if action == sqlite3.SQLITE_CREATE_TABLE and table == denied:
+                                    return sqlite3.SQLITE_DENY
+                                return sqlite3.SQLITE_OK
+                            db.set_authorizer(authorize)
+                            yield db
+
+                with self.assertRaises(sqlite3.DatabaseError):
+                    Interrupted(path)
+                db = sqlite3.connect(path)
+                try:
+                    self.assertIsNone(db.execute(
+                        'SELECT name FROM sqlite_master WHERE name IN (?,?)', (first, denied)).fetchone())
+                finally:
+                    db.close()
+                with HindsightMemory(path).connect() as db:
+                    self.assertEqual(db.execute('PRAGMA integrity_check').fetchone()[0], 'ok')
+                    self.assertEqual(db.execute('PRAGMA synchronous').fetchone()[0], 2)
+                    self.assertEqual(db.execute(
+                        'SELECT count(*) FROM sqlite_master WHERE name IN (?,?)', (first, denied)).fetchone()[0], 2)
 
 
 if __name__ == '__main__': unittest.main()

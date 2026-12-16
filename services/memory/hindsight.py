@@ -56,7 +56,10 @@ class HindsightMemory(DualMemory):
             # Reuse hardened URL/key validation; bank names below never come from the model.
             self.configuration = validate({**self.configuration, 'userBank': 'automatic', 'projectBank': '', 'activeScope': 'user'})
         with self.connect() as db:
+            # Keep this schema step atomic. The connection context commits
+            # only after the remaining initialization in this block succeeds.
             db.executescript('''
+                BEGIN IMMEDIATE;
                 CREATE TABLE IF NOT EXISTS hindsight_destination (id INTEGER PRIMARY KEY CHECK(id=1), endpoint TEXT NOT NULL);
                 CREATE TABLE IF NOT EXISTS hindsight_banks (kind TEXT NOT NULL, scope TEXT NOT NULL, bank TEXT NOT NULL UNIQUE, ready INTEGER NOT NULL DEFAULT 0, cursor INTEGER NOT NULL DEFAULT 0, snapshot TEXT NOT NULL DEFAULT '{}', updated REAL NOT NULL DEFAULT 0, PRIMARY KEY(kind,scope));
                 CREATE TABLE IF NOT EXISTS hindsight_outbox (id TEXT PRIMARY KEY, bank TEXT NOT NULL, through_seq INTEGER NOT NULL, body TEXT NOT NULL, status TEXT NOT NULL, attempts INTEGER NOT NULL DEFAULT 0, retry REAL NOT NULL DEFAULT 0);

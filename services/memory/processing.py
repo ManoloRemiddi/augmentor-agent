@@ -14,7 +14,10 @@ class Processing:
         self.configuration = configuration or {}
         self.budget = InferenceBudget(memory.connect)
         with memory.connect() as db:
+            # Keep this schema step atomic. The connection context commits
+            # only after the remaining initialization in this block succeeds.
             db.executescript('''
+                BEGIN IMMEDIATE;
                 CREATE TABLE IF NOT EXISTS memory_eligible (seq INTEGER PRIMARY KEY, job TEXT);
                 CREATE TABLE IF NOT EXISTS memory_jobs (id TEXT PRIMARY KEY, session TEXT NOT NULL,
                     events TEXT NOT NULL, stages TEXT NOT NULL, phase INTEGER NOT NULL DEFAULT 0,

@@ -30,7 +30,10 @@ class DualMemory:
         self.clock = clock
         self.path.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
         with self.connect() as db:
+            # Keep this schema step atomic. The connection context commits
+            # only after the remaining initialization in this block succeeds.
             db.executescript('''
+                BEGIN IMMEDIATE;
                 CREATE TABLE IF NOT EXISTS settings (id INTEGER PRIMARY KEY CHECK(id=1), enabled INTEGER NOT NULL, person TEXT NOT NULL);
                 CREATE TABLE IF NOT EXISTS sessions (id TEXT PRIMARY KEY, person TEXT NOT NULL, project TEXT NOT NULL);
                 CREATE TABLE IF NOT EXISTS skipped (session TEXT NOT NULL, event_id TEXT NOT NULL, PRIMARY KEY(session,event_id));
