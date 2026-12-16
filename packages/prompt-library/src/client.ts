@@ -7,9 +7,20 @@ import {fileURLToPath} from 'node:url';
 import {randomUUID} from 'node:crypto';
 import {pythonExecutable,componentEnvironment} from '../../platform/src/index.js';
 import {ensureWindowsCompanion} from '../../platform/src/services.js';
+import {memoryExchange,warmMemoryRelay} from '../../platform/src/memory-relay.js';
 export const PROMPT_PROTOCOL='augmentor-prompts/1';
 export function promptSocket(){const env=componentEnvironment();return join(env.AUGMENTOR_SHARED_STATE??join(env.XDG_STATE_HOME??join(homedir(),'.local/state'),'augmentor'),'prompts.sock');}
-function request(method:string,params:Record<string,unknown>,id:string,signal?:AbortSignal):Promise<any>{return new Promise((resolve,reject)=>{
+let ownerEndpoint:string|undefined;
+export function startOwnerMemory(){
+  if(process.platform!=='win32')return;
+  ownerEndpoint=join(promptSocket(),'../dual-memory.sock');
+  warmMemoryRelay(ownerEndpoint);
+}
+function request(method:string,params:Record<string,unknown>,id:string,signal?:AbortSignal):Promise<any>{
+  if(ownerEndpoint&&method.startsWith('memory.dual.')&&ownerEndpoint===join(promptSocket(),'../dual-memory.sock')){
+    return memoryExchange(ownerEndpoint,JSON.stringify({protocol:PROMPT_PROTOCOL,id,method,params})+'\n',id,signal);
+  }
+  return new Promise((resolve,reject)=>{
   if(signal?.aborted){reject(new Error('Cancelled'));return;}
   const socket=connect(method.startsWith('memory.dual.')?join(promptSocket(),'../dual-memory.sock'):promptSocket());let buffer=Buffer.alloc(0);
   const abort=()=>socket.destroy(new Error('Cancelled'));signal?.addEventListener('abort',abort,{once:true});

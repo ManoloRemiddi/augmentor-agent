@@ -11,8 +11,10 @@ import {localServer} from '../../platform/src/server.js';
 import type {LocalConnection} from '../../platform/src/transport.js';
 import {acquireProfileLease,ProfileBusy} from './profile-lease.js';
 import {startOwnerRecords} from '../../platform/src/private-records.js';
+import {startOwnerMemory} from '../../prompt-library/src/client.js';
 process.umask(0o077);
 startOwnerRecords();
+startOwnerMemory();
 let profileLease:ReturnType<typeof acquireProfileLease>;try{profileLease=acquireProfileLease(statePath());}catch(error){if(error instanceof ProfileBusy){console.error('Augmentor Pi profile is already running or in maintenance');process.exit(0);}throw error;}
 // SDK facilities whose defaults use getAgentDir (including MCP OAuth state)
 // belong to this same managed owner profile rather than a separate Pi install.

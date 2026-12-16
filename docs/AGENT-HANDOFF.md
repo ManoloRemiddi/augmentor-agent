@@ -12,6 +12,20 @@ passed validation, save, deterministic local chat and reopen without replay
 on an isolated copy with this change. Repeat with the next complete installer.
 Keep the hosted memory deadline investigation separate.
 
+## Windows memory timing, 16 December 2026
+
+The Pi owner keeps up to two idle Python relays for memory. Each request still
+opens a new authenticated named pipe. Aborts discard the helper and only
+an explicit pre-delivery missing endpoint permits startup and retry. The
+existing Stop, capture and activity deadlines are unchanged. Other clients
+keep the previous transport. Run the private memory timing fixture through
+`tests/windows-memory-activity.test.mjs` and the command and plan suites.
+On a physical Windows 11 isolated copy, ten concurrent test rounds passed,
+including 200 activity owners. A separate cancellation check rejected the
+aborted call and returned the next session identity correctly. This does
+not establish hosted or packaged acceptance. Keep public assets withheld
+until fresh native installation, memory, privacy and cross-platform checks pass.
+
 ## Debian qualification follow-up
 
 Exercise the packaged host without an Office environment override. Check the

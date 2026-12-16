@@ -11,7 +11,8 @@ assert.equal(process.env.AUGMENTOR_SHARED_STATE,join(root,'shared-state'));
 assert.equal(process.env.XDG_RUNTIME_DIR,join(root,'runtime'));
 const {localConnect}=await import(pathToFileURL(resolve('dist/platform/src/transport.js')));
 const {DualMemoryClient}=await import(pathToFileURL(resolve('dist/memory/src/dual.js')));
-const {promptCall}=await import(pathToFileURL(resolve('dist/prompt-library/src/client.js')));
+const {promptCall,startOwnerMemory}=await import(pathToFileURL(resolve('dist/prompt-library/src/client.js')));
+startOwnerMemory();
 const samples={connect:[],bind:[],activity:[],firstActivity:[]},failures={};
 const elapsed=start=>Math.round(performance.now()-start);
 async function call(method,params,id,signal){
@@ -40,6 +41,14 @@ for(let n=0;n<20;n++){
   await client.activity('stop');
   await client.flush();
 }
+// Discard an in-flight reply. The next request must have its own authenticated
+// connection and response, even if the first bind reached the service.
+const cancelled=new AbortController();
+const early=promptCall('memory.dual.bind',{session:'pi:cancelled-bind',cwd:join(root,'work')},undefined,cancelled.signal);
+cancelled.abort();
+await assert.rejects(early,/cancelled/i);
+const next=await promptCall('memory.dual.bind',{session:'pi:next-bind',cwd:join(root,'work')});
+assert.equal(next.id,'pi:next-bind');
 const summary={warnings,failures};
 for(const [name,values] of Object.entries(samples)){
   values.sort((a,b)=>a-b);
