@@ -49,6 +49,55 @@ class ManagedDshTests(unittest.TestCase):
             agent=self.agent, manager_type='fixture', complete=self.complete,
             voice_initializer=self.voice, probe=self.probe)
 
+    def test_proxy_install_uses_private_directory_and_bound_environment(self):
+        with patch.object(managed,'proxy_payload',return_value=True), patch.object(managed,'link_directory') as link:
+            self.assertTrue(self.provision()['saved'])
+            link.assert_not_called()
+            modules=self.state/'home/profiles/web/node_modules'
+            self.assertTrue(modules.is_dir())
+            self.assertEqual(modules.resolve(),modules)
+            self.assertEqual(self.bootstrap.call_args.args[4][managed.PROXY_ENV],str(self.state/'home'))
+            for name in ('setup.json','runtime.json'):
+                self.assertEqual(managed.private_json(self.state/name)['moduleLayout'],managed.PROXY_LAYOUT)
+            self.assertTrue(self.provision()['saved'])
+            self.bootstrap.assert_called_once()
+        with patch.object(managed,'proxy_payload',return_value=False):
+            with self.assertRaisesRegex(ValueError,'preserved'):
+                self.provision()
+
+    def test_old_profile_does_not_change_module_layout_on_retry(self):
+        self.assertTrue(self.provision()['saved'])
+        marker = self.state/'setup.json'
+        old = marker.read_bytes()
+        with patch.object(managed,'proxy_payload',return_value=True):
+            with self.assertRaisesRegex(ValueError,'another module layout'):
+                self.provision()
+        self.assertEqual(old,marker.read_bytes())
+        self.assertEqual((self.state/'home/profiles/web/node_modules').resolve(),(self.root/'dsh/node_modules').resolve())
+
+    def test_launch_rejects_mismatched_payload_and_clears_inherited_opt_in(self):
+        env={managed.PROXY_ENV:'foreign'}
+        managed.module_environment(env,self.root,self.state/'home',None)
+        self.assertNotIn(managed.PROXY_ENV,env)
+        with patch.object(managed,'proxy_payload',return_value=False):
+            with self.assertRaisesRegex(ValueError,'matching Windows DSH'):
+                managed.module_environment(env,self.root,self.state/'home',managed.PROXY_LAYOUT)
+        self.assertNotIn(managed.PROXY_ENV,env)
+
+    def test_managed_loader_digest_is_verified(self):
+        import hashlib
+        relative='node_modules/@deepseek-ai/dsh-app-boot/lib/index.js'
+        loader=self.root/'dsh'/relative
+        loader.parent.mkdir(parents=True,exist_ok=True)
+        loader.write_bytes(b'fixture')
+        payload={'schema':'augmentor-dsh-payload/1','windowsProfileModules':managed.PROXY_LAYOUT,
+                 'sourcePatches':[{'path':relative,'preparedSha256':hashlib.sha256(b'fixture').hexdigest()}]}
+        (self.root/'dsh/payload.json').write_text(json.dumps(payload))
+        with patch.object(sys,'platform','win32'):
+            self.assertTrue(managed.proxy_payload(self.root))
+            loader.write_bytes(b'changed')
+            with self.assertRaisesRegex(ValueError,'incomplete'):managed.proxy_payload(self.root)
+
     def test_blocked_windows_junction_explains_retry_without_starting_service(self):
         blocked = OSError('private diagnostic')
         blocked.winerror = 448

@@ -221,7 +221,7 @@ class Supervisor:
         self.status()
         if self.child:return  # A surviving descendant still belongs to this range.
         self.exit_code = None
-        from dsh.managed import SCHEMA as DSH_SCHEMA, runtime_paths
+        from dsh.managed import SCHEMA as DSH_SCHEMA, runtime_paths, module_environment, PROXY_ENV
         state = managed_directory(); require_directory(state)
         if not ManagedAgent(self.root, state).owned():
             raise ValueError('The managed profile has no matching service owner.')
@@ -236,12 +236,16 @@ class Supervisor:
         configured_voice=config['environment'].get('RESONANT_VOICE_HOME')
         if configured_voice and os.path.normcase(str(Path(configured_voice).resolve()))!=os.path.normcase(str(voice_home.resolve())):
             raise ValueError('The managed runtime points to a different voice profile. Its configuration was preserved.')
+        module_env = {}
+        module_environment(module_env,self.root,state/'home',config.get('moduleLayout'))
         self.start_voice()
         env = {**os.environ, **config['environment'], 'DSH_HOME': config['home'],
                'DSH_TELEMETRY_MODE': 'DISABLED', 'AUGMENTOR_MODEL_API_KEY': config['apiKey'],
                'RESONANT_VOICE_HOME':self.voice_profile['home'],
                'PYTHONDONTWRITEBYTECODE': '1', 'PYTHONUTF8': '1'}
         env.pop('NODE_OPTIONS', None); env.pop('NODE_PATH', None)
+        env.pop(PROXY_ENV,None)
+        env.update(module_env)
         env['PATH'] = os.pathsep.join([str(self.root/'powershell'), str(node.parent),
             str(self.root/'python'), str(self.root/'dsh/node_modules/.bin'), env.get('PATH', os.defpath)])
         with os.fdopen(descriptor(state/'runtime.log', writable=True, create=True), 'a', encoding='utf-8') as log:

@@ -30,6 +30,23 @@ class DshPayloadStagingTests(unittest.TestCase):
             self.assertEqual(second.read_bytes(), b'changed upstream')
             self.assertEqual(preparation.prepare(target, platform='darwin'), [])
 
+    def test_proxy_transform_refuses_drift_before_writes(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            target=Path(temporary)
+            for name,version in preparation.BUNDLED.items():
+                package=target/'node_modules'/name/'package.json'
+                package.parent.mkdir(parents=True)
+                package.write_text(json.dumps(dict(name=name,version=version)))
+            loader=target/preparation.APP_BOOT
+            loader.parent.mkdir(parents=True)
+            loader.write_text('unreviewed')
+            with self.assertRaisesRegex(ValueError,'profile loader'):
+                preparation.managed_profile_patch(target)
+            package.write_text(json.dumps(dict(name=name,version='0.0.0')))
+            with self.assertRaisesRegex(ValueError,'plugin'):
+                preparation.managed_profile_patch(target)
+            self.assertEqual(loader.read_text(),'unreviewed')
+
     def test_changed_preparation_never_executes(self):
         with tempfile.TemporaryDirectory() as temporary:
             target = Path(temporary)

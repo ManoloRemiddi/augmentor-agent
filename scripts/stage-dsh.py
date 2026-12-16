@@ -57,6 +57,8 @@ def prepare(target, node):
         'lockSha256':hashlib.sha256((target/'package-lock.json').read_bytes()).hexdigest(),
         'preparedScripts':{PREPARE_SCRIPT:PREPARE_SHA256}, 'sourcePatches': patches, 'packages':packages,
         'licenseReviewComplete':False}
+    if sys.platform == 'win32':
+        report['windowsProfileModules'] = 'esm-proxy/1'
     (target/'payload.json').write_text(json.dumps(report, indent=2)+'\n')
     return report
 

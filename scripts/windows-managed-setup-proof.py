@@ -22,6 +22,30 @@ import uuid
 import yaml
 
 
+def proxy_inventory(home):
+    """Reject any Windows reparse point before descending into a managed profile."""
+    import hashlib
+    import stat
+    files = {}
+    profiles = home/'profiles'
+    if profiles.lstat().st_file_attributes & stat.FILE_ATTRIBUTE_REPARSE_POINT:
+        raise ValueError('The managed profiles directory was redirected.')
+    for folder, dirs, names in os.walk(profiles,followlinks=False,onerror=raise_walk_error):
+        for name in dirs + names:
+            path = Path(folder)/name
+            if path.lstat().st_file_attributes & stat.FILE_ATTRIBUTE_REPARSE_POINT:
+                raise ValueError('A managed profile contains a reparse point.')
+            if name.startswith('entry-') and name.endswith('.js'):
+                files[str(path.relative_to(profiles))] = hashlib.sha256(path.read_bytes()).hexdigest()
+    if not files:
+        raise ValueError('The managed Windows profile has no ESM proxies.')
+    return files
+
+
+def raise_walk_error(error):
+    raise error
+
+
 def prepare_graph(root,work):
     """Known busy refusals may settle in this fixture; lost replies never retry."""
     from lifecycle.windows_preparation import WindowsPreparation
@@ -182,6 +206,12 @@ def main():
     parser.add_argument('--out', type=Path, required=True)
     args = parser.parse_args()
     if sys.platform != 'win32': parser.error('Requires the native Windows runtime.')
+    # Exercise the original junction failure under a stricter process policy.
+    # This applies to this disposable proof process only.
+    import ctypes
+    flags = ctypes.c_ulong(1)
+    if not ctypes.windll.kernel32.SetProcessMitigationPolicy(16,ctypes.byref(flags),ctypes.sizeof(flags)):
+        raise ctypes.WinError()
     root = args.root.resolve(); args.out.mkdir(parents=True, exist_ok=True)
     sys.path[:0] = [str(root/'services'), str(root/'apps/native')]
     from platform_adapters.paths import private_directory
@@ -272,6 +302,9 @@ def main():
             agent=agent, manager_type='windows-supervisor')
         assert result['saved'] and agent.loaded()
         assert owner.request('status',root=root)['voice']['running']
+        assert managed.private_json(state/'runtime.json')['moduleLayout'] == managed.PROXY_LAYOUT
+        first_proxies = proxy_inventory(state/'home')
+        report['managedProxyFiles'] = len(first_proxies)
         report['startupCheck'] = managed.private_json(state/'startup-check.json')
         from augmentor_linux.adapters.dsh import DshAdapter
         adapter = DshAdapter(); adapter.call('host.describe'); assert adapter.product
@@ -307,6 +340,7 @@ def main():
         assert 'Windows managed setup verified.' in json.dumps(adapter.call('session.history',{'sessionId':session}))
         for name,filename in (('prompts','prompts.sock'),('memory','dual-memory.sock')):
             owner.request('start-'+name,root=root);wait_for(lambda:companion_ready(filename))
+        assert proxy_inventory(state/'home') == first_proxies
         report['graphDrainRestartPreservesHistory']=True
         spec = importlib.util.spec_from_file_location('windows_browser_proof', Path(__file__).with_name('windows-browser-host-proof.py'))
         browser_proof = importlib.util.module_from_spec(spec); spec.loader.exec_module(browser_proof)

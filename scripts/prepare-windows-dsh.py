@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # Copyright © 2026 Manolo Remiddi · SPDX-License-Identifier: LicenseRef-Augmentor-MIT-Resale-1.0
-"""Apply narrowly pinned Windows terminal lifecycle fixes before packaging.
+"""Apply narrowly pinned Windows terminal and managed profile fixes before packaging.
 
 The published node-pty inbox ConPTY path loses its HPCON on natural exit. Select
 its bundled Microsoft ConPTY DLL, whose release protocol ends the console with
@@ -9,8 +9,44 @@ No runtime mutation, native monkey-patch, forced-success exit or unref workaroun
 Original MIT notices remain in the staged dependency tree and license inventory.
 """
 import hashlib
+import json
 from pathlib import Path
 import sys
+
+APP_BOOT = 'node_modules/@deepseek-ai/dsh-app-boot/lib/index.js'
+BUNDLED = {'dsh-model-picker-augmented':'1.1.2', 'dsh-adaptive-reasoning':'0.2.3',
+           'dsh-resonant-voice':'0.1.19'}
+
+
+def managed_profile_patch(target):
+    """Use DSH's own ESM proxies for Augmentor-owned Windows homes only."""
+    for name, version in BUNDLED.items():
+        meta = json.loads((Path(target)/'node_modules'/name/'package.json').read_bytes())
+        if meta.get('name') != name or meta.get('version') != version:
+            raise ValueError('Review changed managed Windows plugin: '+name)
+    path = Path(target)/APP_BOOT
+    original = path.read_bytes()
+    digest = 'd8fdfe41996a4fefcff63af4982787924b0ae651f24bb1402f775b70202529bb'
+    if hashlib.sha256(original).hexdigest() != digest:
+        raise ValueError('Review changed Windows DSH profile loader before staging.')
+    # Include the three out-of-tree bundles in this invocation's dependency
+    # closure. Otherwise DSH still links their dependencies in profiles/web.
+    anchor = 'const appManifest = readModuleFallbackManifest(installAnchor);'
+    condition = 'entries: !isPackagedExecutable() ?'
+    content = original.decode('utf-8')
+    if content.count(anchor) != 1 or content.count(condition) != 1:
+        raise ValueError('Expected exactly one reviewed DSH module fallback.')
+    replacement = (
+        'const proxyHome = process.env.AUGMENTOR_MANAGED_DSH_PROXY_HOME;\n'
+        '\tconst useProxies = process.platform === "win32" && !!proxyHome && proxyHome === process.env.DSH_HOME;\n'
+        '\tconst installed = readModuleFallbackManifest(installAnchor);\n'
+        '\tconst appManifest = useProxies ? { ...installed, dependencies: { ...installed.dependencies, ...'
+        + json.dumps(BUNDLED) + ' } } : installed;')
+    content = content.replace(anchor,replacement).replace(condition,'entries: !useProxies && !isPackagedExecutable() ?')
+    return ({'path':APP_BOOT, 'sha256':digest,
+             'reason':'Use upstream ESM proxies for new managed Windows profiles (Augmentor issue 58).'},
+            path, content.encode('utf-8'))
+
 
 PATCHES = [
     {
@@ -48,6 +84,7 @@ def prepare(target, *, platform=None):
         if original.count(before) != 1:
             raise ValueError('The reviewed Windows terminal patch does not match exactly once.')
         pending.append((patch, path, original.replace(before, after)))
+    pending.append(managed_profile_patch(target))
     result = []
     for patch, path, content in pending:
         path.write_bytes(content)

@@ -1,6 +1,7 @@
 # Copyright © 2026 Manolo Remiddi · SPDX-License-Identifier: LicenseRef-Augmentor-MIT-Resale-1.0
 """One resumable bundled-DSH setup transaction; OS adapters own service lifetime."""
 import hashlib
+import json
 import importlib.util
 import json
 import os
@@ -18,6 +19,37 @@ from platform_adapters.private_files import require_directory as private_directo
 SCHEMA = 'augmentor-managed-dsh/1'
 BUNDLES = ['@deepseek-ai/dsh-base', '@deepseek-ai/dsh-web-app',
            'dsh-model-picker-augmented', 'dsh-adaptive-reasoning', 'dsh-resonant-voice']
+
+
+PROXY_LAYOUT = 'esm-proxy/1'
+PROXY_ENV = 'AUGMENTOR_MANAGED_DSH_PROXY_HOME'
+
+
+def proxy_payload(root):
+    """Only the sealed Windows payload with the reviewed loader can opt in."""
+    path = root/'dsh/payload.json'
+    if sys.platform != 'win32' or not path.is_file():
+        return False
+    manifest = json.loads(path.read_bytes())
+    if 'windowsProfileModules' not in manifest:
+        return False
+    relative = 'node_modules/@deepseek-ai/dsh-app-boot/lib/index.js'
+    patches = [item for item in manifest.get('sourcePatches', []) if item.get('path') == relative]
+    if (manifest.get('schema') != 'augmentor-dsh-payload/1'
+            or manifest['windowsProfileModules'] != PROXY_LAYOUT or len(patches) != 1
+            or patches[0].get('preparedSha256') != hashlib.sha256((root/'dsh'/relative).read_bytes()).hexdigest()):
+        raise ValueError('Managed Windows profile support is incomplete. Repair this installation.')
+    return True
+
+
+def module_environment(env, root, home, layout):
+    env.pop(PROXY_ENV, None)
+    if layout is None:
+        return
+    if layout != PROXY_LAYOUT or not proxy_payload(root):
+        raise ValueError('This profile requires the matching Windows DSH runtime. Its files were preserved.')
+    private_directory(home/'profiles/web/node_modules')
+    env[PROXY_ENV] = str(home)
 
 
 def runtime_paths(root):
@@ -108,11 +140,15 @@ def provision(root, state, request, *, agent, manager_type, complete=None, voice
         saved = current()
         home = state/'home'; marker = state/'setup.json'
         record = private_json(marker) if marker.exists() else None
+        proxies = proxy_payload(root)
         if record:
             if record.get('schema') != SCHEMA or record.get('appRoot') != str(root) or record.get('home') != str(home):
                 raise ValueError('A different setup owns this data directory. Its data was preserved.')
         elif not fresh:
             raise ValueError('An incomplete unrecognized setup folder was preserved. It needs review before setup.')
+        if record and record.get('moduleLayout') != (PROXY_LAYOUT if proxies else None):
+            raise ValueError('This managed DSH profile uses another module layout. Its files were preserved. '
+                             'Use the matching installer or connect to an existing DSH service.')
         if saved and (not record or saved.get('home') != str(home) or saved.get('endpoint') != record.get('endpoint')):
             raise ValueError('A DSH connection already exists. Use the existing-DSH settings to manage it.')
         manager = {'type': manager_type, 'label': agent.label, 'state': str(state)}
@@ -129,6 +165,8 @@ def provision(root, state, request, *, agent, manager_type, complete=None, voice
             record = {'schema': SCHEMA, 'appRoot': str(root), 'home': str(home),
                       'endpoint': 'http://127.0.0.1:'+str(number), 'port': number,
                       'status': 'preparing', 'label': agent.label}
+            if proxies:
+                record['moduleLayout'] = PROXY_LAYOUT
             atomic_json(marker, record)
         if agent.loaded():
             progress('ready')
@@ -164,7 +202,11 @@ def provision(root, state, request, *, agent, manager_type, complete=None, voice
         private_directory(profile)
         modules = profile/'node_modules'; expected_modules = root/'dsh/node_modules'
         try:
-            link_directory(modules, expected_modules)
+            if proxies:
+                create_directory(modules)
+                private_directory(modules)
+            else:
+                link_directory(modules, expected_modules)
         except OSError as error:
             if getattr(error, 'winerror', None) != 448:
                 raise
@@ -187,11 +229,13 @@ def provision(root, state, request, *, agent, manager_type, complete=None, voice
         if engine_only and (state/'runtime.json').exists():
             secret = private_json(state/'runtime.json').get('apiKey', '')
         atomic_json(state/'runtime.json', {'schema': SCHEMA, 'appRoot': str(root), 'home': str(home),
-            'port': record['port'], 'apiKey': secret, 'environment': environment})
+            'port': record['port'], 'apiKey': secret, 'environment': environment,
+            **({'moduleLayout': PROXY_LAYOUT} if proxies else {})})
         env = {**os.environ, **environment, 'DSH_HOME': str(home), 'DSH_TELEMETRY_MODE': 'DISABLED',
                'AUGMENTOR_MODEL_API_KEY': secret,
                'PATH': str(cli.parent)+os.pathsep+str(node.parent)+os.pathsep+os.environ.get('PATH', os.defpath)}
         env.pop('NODE_OPTIONS', None); env.pop('NODE_PATH', None)
+        module_environment(env, root, home, record.get('moduleLayout'))
         os.environ['PATH'] = env['PATH']  # The GUI runs setup in a separate process.
         try:
             progress('integration')

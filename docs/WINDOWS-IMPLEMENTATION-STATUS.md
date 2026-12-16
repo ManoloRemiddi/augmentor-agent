@@ -1,5 +1,26 @@
 <!-- Copyright © 2026 Manolo Remiddi · SPDX-License-Identifier: LicenseRef-Augmentor-MIT-Resale-1.0 -->
 
+## Managed DSH module layout in the 0.2.14 candidate
+
+The Windows staging step verifies the locked DSH 0.1.5-rc.1 loader digest
+and three plugin versions before writing any patch. The payload records both
+hashes, the reason and the opted-in layout. The application preserves the
+upstream MIT notices. Recheck the loader when updating DSH and retire this
+change once an upstream option covers the full installed plugin graph.
+
+The existing ESM fallback normally serves packaged executables. The staged
+loader also selects it for a matching managed Windows home during bootstrap
+and supervised start. Its in-memory dependency closure includes the model
+picker, Adaptive Reasoning and Resonant Voice. Omitting these still created
+eight links in a disposable profile. The package manifests stay unchanged.
+The ordinary CLI without this launch setting keeps its upstream behavior.
+
+The Windows managed setup proof enables RedirectionGuard for its own process,
+checks for reparse points and verifies unchanged proxy file hashes through
+restart. The check covers a fresh managed installation. Older junction-based
+profiles have no automatic upgrade path.
+
+
 # Windows implementation status
 
 

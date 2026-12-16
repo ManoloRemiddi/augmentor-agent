@@ -12,14 +12,16 @@ account for testing until a migration procedure is qualified.
 
 ### Existing DSH profiles and WinError 448
 
-Windows can block the directory junction that connects the managed profile to
-the bundled packages. Retrying under the same policy may repeat the error.
-Keep Windows protections enabled. If you already have a compatible DSH service,
-choose **Use existing DSH instead**. Otherwise include your Windows build and
-Augmentor version in [issue 58](https://github.com/ManoloRemiddi/augmentor-agent/issues/58).
-Omit credentials and private configuration. The specific managed setup message
-is a source change after preview 3. Earlier builds can show a generic failure.
+Earlier builds used directory junctions for managed DSH. Windows can
+block those links with WinError 448. New managed profiles in this candidate
+use ordinary directories and DSH’s own module proxies. Existing installations
+keep their original layout. There is no automatic conversion.
 
+If you see a layout error, keep Windows protections enabled and preserve your
+profile. Use its matching app version or **Use existing DSH** for a compatible
+running service. For [issue 58](https://github.com/ManoloRemiddi/augmentor-agent/issues/58)
+include the Windows build and Augmentor version. Omit credentials and
+private configuration.
 
 ### System requirements
 
