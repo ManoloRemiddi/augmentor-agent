@@ -2,6 +2,11 @@
 name: Windows qualification
 on:
   workflow_dispatch:
+    inputs:
+      packaged_stress:
+        description: Run two packaged test files concurrently for load diagnostics
+        type: boolean
+        default: false
   pull_request:
     paths:
       - '.github/workflows/windows.yml'
@@ -177,9 +182,11 @@ jobs:
           $env:AUGMENTOR_PYTHON = "$PWD/outputs/payload/python/python.exe"
           & outputs/payload/python/python.exe -Xutf8 -B -m unittest discover -s tests -p test_shell_job.py -v
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          # Multiple private runtimes and the memory probe stalled the hosted
-          # event loop beyond the 1s Stop deadline. Keep source stress at four.
-          & outputs/payload/node/node.exe --test --test-concurrency=2 tests/windows-shell-frames.test.mjs tests/pi-windows-jobs.test.mjs tests/pi-jobs.test.mjs tests/windows-memory-activity.test.mjs
+          # Independent packaged hosts can stall the shared runner beyond the
+          # Stop deadline. Keep concurrent jobs inside each suite and four-way
+          # source stress above. Manual load runs retain the two-file probe.
+          $files = ${{ inputs.packaged_stress && 2 || 1 }}
+          & outputs/payload/node/node.exe --test --test-concurrency=$files tests/windows-shell-frames.test.mjs tests/pi-windows-jobs.test.mjs tests/pi-jobs.test.mjs tests/windows-memory-activity.test.mjs
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
       - name: Exercise the actual bundled dictation broker and private state
         if: ${{ !cancelled() && steps.application.outcome == 'success' }}
