@@ -10,7 +10,7 @@ export function startOwnerRecords(){
  if(process.platform==='win32')owner??=recordChannel(pythonExecutable(),helper,componentEnvironment());
 }
 /** Existing kernel ACL/reparse/single-link checks; never silently repair foreign state. */
-export function windowsRecord(operation:'directory'|'write'|'read'|'verify',path:string,value?:unknown):string{
+export function windowsRecord(operation:'directory'|'create-directory'|'write'|'read'|'verify',path:string,value?:unknown):string{
  if(process.platform!=='win32')throw Error('Windows record adapter requires Windows.');
  if(owner)return owner.call(operation,resolve(path),operation==='write'?JSON.stringify(value):'');
  const result=spawnSync(pythonExecutable(),['-I','-Xutf8','-B',helper,operation,path],{input:operation==='write'?JSON.stringify(value):undefined,encoding:'utf8',env:componentEnvironment(),windowsHide:true,timeout:10000,maxBuffer:20*1024*1024});

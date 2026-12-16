@@ -1,5 +1,17 @@
 <!-- Copyright © 2026 Manolo Remiddi · SPDX-License-Identifier: LicenseRef-Augmentor-MIT-Resale-1.0 -->
 
+## Windows first connection, 16 December 2026
+
+Do not distribute 82266ca3. Its sealed installer passed the health render and
+started Pi, but Save rejected the inherited permissions of the temporary
+model validation directory. The replacement creates a protected, exclusive
+directory before writing any provider data. Run
+`node --test tests/model-private-save.test.mjs` with the bundled interpreter
+and sealed payload. A standard Windows 11 account reproduced the refusal, then
+passed validation, save, deterministic local chat and reopen without replay
+on an isolated copy with this change. Repeat with the next complete installer.
+Keep the hosted memory deadline investigation separate.
+
 ## Debian qualification follow-up
 
 Exercise the packaged host without an Office environment override. Check the

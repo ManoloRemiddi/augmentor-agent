@@ -5,6 +5,7 @@ import {join,dirname} from 'node:path';
 import {ModelRuntime} from '@earendil-works/pi-coding-agent';
 import {InMemoryCredentialStore} from '@earendil-works/pi-ai';
 import {atomicJson} from './storage.js';
+import {windowsRecord} from '../../platform/src/private-records.js';
 import {type Data} from '../../protocol/src/index.js';
 import {discoverModels as discoverEndpoint} from '../vendor/dsh-model-discovery/discovery.js';
 
@@ -221,7 +222,12 @@ export class ModelSettings {
   }
   private async commit(config:Data,hash:string,bounded=true){
     const profiles=Object.values(config.providers);if(bounded&&(Buffer.byteLength(JSON.stringify(config))>4*1024*1024||profiles.length>128||profiles.reduce<number>((sum,profile:any)=>sum+(Array.isArray(profile?.models)?profile.models.length:0),0)>4096||profiles.some((profile:any)=>Array.isArray(profile?.models)&&profile.models.length>512)))throw Error('The model profile exceeds the bounded editor catalog limit.');
-    const temporary=mkdtempSync(join(dirname(this.file),'.model-settings-'));
+    // The SDK keeps a second store beside the model file. Isolate both and
+    // own the directory exclusively before cleanup. Windows mkdtemp inherits
+    // permissions, which the private record writer correctly refuses.
+    const prefix=join(dirname(this.file),'.model-settings-');
+    const temporary=process.platform==='win32'?prefix+randomUUID():mkdtempSync(prefix);
+    if(process.platform==='win32')windowsRecord('create-directory',temporary);
     try{
       // Registered providers can supply defaults, custom APIs and auth handlers
       // absent from a clean runtime. Validate these only in their actual SDK

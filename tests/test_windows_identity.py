@@ -11,6 +11,16 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]/'services'))
 
 @unittest.skipUnless(sys.platform == 'win32', 'requires the Windows token and ACL APIs')
 class WindowsIdentityTests(unittest.TestCase):
+    def test_exclusive_validation_directory_never_adopts_an_existing_directory(self):
+        from platform_adapters.windows_identity import private_directory, require_private_directory
+        import pywintypes
+        with tempfile.TemporaryDirectory() as temporary:
+            path = Path(temporary)/'validation'
+            self.assertEqual(private_directory(path, exclusive=True), path)
+            with self.assertRaises(pywintypes.error):
+                private_directory(path, exclusive=True)
+            self.assertEqual(require_private_directory(path), path)
+
     def test_current_process_identity_comes_from_the_os_token(self):
         from platform_adapters.windows_identity import current_sid, process_sid
         self.assertEqual(process_sid(os.getpid()), current_sid())

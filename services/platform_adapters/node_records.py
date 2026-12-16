@@ -17,6 +17,8 @@ def perform(operation, path, raw):
     from platform_adapters.private_files import atomic_json, read_json
     if operation == 'directory':
         private_directory(path)
+    elif operation == 'create-directory':
+        private_directory(path, exclusive=True)
     elif operation == 'verify':
         os.close(private_file_descriptor(path))
     elif operation == 'read':

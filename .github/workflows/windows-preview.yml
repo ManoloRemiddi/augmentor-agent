@@ -92,6 +92,8 @@ jobs:
           $env:AUGMENTOR_PYTHON = "$PWD/outputs/payload/python/python.exe"
           & outputs/payload/node/node.exe --test tests/pi-privacy.test.mjs
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          & outputs/payload/node/node.exe --test tests/model-private-save.test.mjs
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
           & outputs/payload/node/node.exe --test tests/windows-memory-activity.test.mjs
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
       - name: Exercise default Windows profile on a disposable hosted runner

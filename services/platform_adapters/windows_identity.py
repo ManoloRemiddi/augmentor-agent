@@ -135,14 +135,14 @@ def private_file_descriptor(path, *, writable=False, create=False, exclusive=Fal
         handle.Close()
 
 
-def private_directory(path):
+def private_directory(path, *, exclusive=False):
     path = reject_reparse_ancestors(path)
     if not path.parent.is_dir():
         private_directory(path.parent)
     try:
         win32file.CreateDirectory(str(path), security_attributes(directory=True))
     except pywintypes.error as error:
-        if getattr(error, 'winerror', None) != 183:
+        if exclusive or getattr(error, 'winerror', None) != 183:
             raise
     return require_private_directory(path)
 
