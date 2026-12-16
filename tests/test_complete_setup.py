@@ -47,8 +47,12 @@ class CompleteSetupTests(unittest.TestCase):
     def test_bundle_checks_actual_payload_and_refuses_escape(self):
         with tempfile.TemporaryDirectory() as directory:
             root=Path(directory);(root/'app.deb').write_bytes(b'fixture')
-            manifest={'format':'augmentor-complete/1','sha256':{'app.deb':hashlib.sha256(b'fixture').hexdigest()}}
+            manifest={'format':'augmentor-complete/1','version':'0.2.13','sha256':{'app.deb':hashlib.sha256(b'fixture').hexdigest()}}
             (root/'bundle.json').write_text(json.dumps(manifest));setup.verify_bundle(root)
+            for version in ('0.2.14',None):
+                (root/'bundle.json').write_text(json.dumps({**manifest,'version':version}))
+                with self.assertRaisesRegex(ValueError,'0.2.13'):setup.verify_bundle(root)
+            (root/'bundle.json').write_text(json.dumps(manifest))
             (root/'app.deb').write_bytes(b'corrupt')
             with self.assertRaisesRegex(ValueError,'checksum failed'):setup.verify_bundle(root)
             manifest['sha256']={'../outside':'ignored'};(root/'bundle.json').write_text(json.dumps(manifest))

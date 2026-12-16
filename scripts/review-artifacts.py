@@ -13,6 +13,8 @@ p=argparse.ArgumentParser(description=__doc__);p.add_argument('--debian',type=Pa
 deb=json.loads((a.debian/'artifacts.json').read_text());browser=json.loads((a.browser/'artifacts.json').read_text()) if a.browser else None
 if browser:assert deb['version']==browser['version'] and deb['source']==browser['source']
 assert deb['source']['dirty'] is False,'Review a clean CI build, not a development checkout'
+legacy_scripts={'usr/lib/augmentor/scripts/'+script for script in
+                ('setup-complete.py','package-complete.py','complete-install-proof.py')}
 def checksum(path,expected):
     with path.open('rb') as stream:assert hashlib.file_digest(stream,'sha256').hexdigest()==expected,path.name
 for row in deb['artifacts']:checksum(a.debian/row['file'],row['sha256']);assert (a.debian/row['file']).stat().st_size==row['bytes']
@@ -30,6 +32,7 @@ for artifact in deb['artifacts']:
     with tarfile.open(fileobj=process.stdout,mode='r|') as archive:
         for member in archive:
             name=member.name.removeprefix('./');parts=PurePosixPath(name).parts;count+=1
+            assert name not in legacy_scripts,name
             assert 'libreoffice-kit-wasm' not in parts and 'soffice.wasm' not in parts,name
             assert not name.startswith('/') and '..' not in parts,name
             assert not any(part in ('.git','.dsh','.pi','outputs','__pycache__') for part in parts),name

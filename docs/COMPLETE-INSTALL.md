@@ -1,6 +1,9 @@
 <!-- Copyright © 2026 Manolo Remiddi · SPDX-License-Identifier: LicenseRef-Augmentor-MIT-Resale-1.0 -->
 
-# Install Desktop, Browser and their shared components
+# Legacy complete installer for 0.2.13
+
+For the 0.2.14 candidate use [Debian packages and migration](LINUX-PACKAGES.md).
+Do not run this older DSH wizard against a newer install.
 
 This complete preview targets **Debian 13, x86-64**. Desktop-control acceptance
 is scoped to KDE Plasma Wayland. Mac and Windows use their own

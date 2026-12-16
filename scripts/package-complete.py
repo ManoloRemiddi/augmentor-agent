@@ -47,8 +47,10 @@ def main():
     a=p.parse_args();out=a.out.resolve()
     if a.preview_number<1:p.error('The preview number must be positive.')
     if out.exists() and any(out.iterdir()):raise ValueError('Use an empty output directory.')
-    out.mkdir(parents=True)
     product=json.loads((ROOT/'release/product.json').read_text());version=product['version']
+    if version != '0.2.13' or product.get('spokenReplies') is False:
+        raise ValueError('The DSH complete wizard is limited to 0.2.13. Use the Debian packages and Browser extension.')
+    out.mkdir(parents=True)
     deb=json.loads((a.debian/'artifacts.json').read_text());browser=json.loads((a.browser/'artifacts.json').read_text())
     ref=subprocess.check_output(['git','-c','safe.directory='+str(ROOT),'rev-parse','HEAD'],cwd=ROOT,text=True).strip()
     if any(m['source']['dirty'] or m['source']['commit']!=ref or m['version']!=version for m in (deb,browser)):

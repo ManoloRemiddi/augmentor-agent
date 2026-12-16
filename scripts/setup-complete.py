@@ -39,6 +39,8 @@ def write(path, text, mode=0o600):
 def verify_bundle(bundle):
     manifest=json.loads((bundle/'bundle.json').read_text())
     if manifest.get('format')!='augmentor-complete/1':raise ValueError('Unknown bundle format.')
+    if manifest.get('version') != '0.2.13':
+        raise ValueError('This DSH installer requires the 0.2.13 bundle. Use the matching Debian packages for newer versions.')
     for name,expected in manifest['sha256'].items():
         if Path(name).is_absolute() or '..' in Path(name).parts:raise ValueError('Unsafe bundle filename.')
         with (bundle/name).open('rb') as stream:actual=hashlib.file_digest(stream,'sha256').hexdigest()

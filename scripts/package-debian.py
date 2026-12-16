@@ -205,6 +205,9 @@ def build(output):
         subprocess.run([sys.executable, str(ROOT / 'scripts/stage-production.py'), '--debian-system-office', '--out', str(app)], check=True)
         for name in ('dist', 'apps/native', 'apps/browser', 'apps/harness', 'scripts', 'services', 'adapters', 'config', 'docs', 'licenses', 'LICENSE', 'README.md', 'release/runtime.json', 'release/product.json'):
             copy(ROOT / name, app / name)
+        # Keep the older DSH setup wizard in source for migration tests only.
+        for name in ('setup-complete.py','package-complete.py','complete-install-proof.py'):
+            (app/'scripts'/name).unlink(missing_ok=True)
         for name in ('desktop-capabilities.json', 'desktop-capabilities.LICENSE'):
             copy(ROOT / 'release/dsh' / name, app / 'release/dsh' / name)
         runpy.run_path(str(Path(__file__).with_name('check-session-assets.py')))['check_session_assets'](app)
