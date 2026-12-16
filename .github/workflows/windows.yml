@@ -168,6 +168,8 @@ jobs:
           $env:AUGMENTOR_PYTHON = "$PWD/outputs/payload/python/python.exe"
           & outputs/payload/python/python.exe -Xutf8 -B -m unittest discover -s tests -p test_shell_job.py -v
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          & outputs/payload/node/node.exe --test tests/pi-privacy.test.mjs
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
           & outputs/payload/node/node.exe --test --test-concurrency=4 tests/windows-shell-frames.test.mjs tests/pi-windows-jobs.test.mjs tests/pi-jobs.test.mjs
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
       - name: Exercise the actual bundled dictation broker and private state
