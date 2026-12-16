@@ -57,6 +57,7 @@ RUNTIME_PAYLOAD = (
     ('dsh/node_modules/@deepseek-ai/dsh/lib/bin.js', 'the bundled DSH runtime'),
     ('dsh/node_modules/.bin/dsh', 'the DSH launcher'),
     ('dsh/node_modules/dsh-resonant-voice/bin/resonant-voice.js', 'the bundled voice plugin'),
+    ('scripts/setup-complete.py', 'the managed model and product setup helper'),
     ('scripts/setup-macos.py', 'the macOS first-run setup'),
 )
 GUIDE_URL = 'https://augmentoragent.com/macos.html'

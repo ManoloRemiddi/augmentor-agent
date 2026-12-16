@@ -22,6 +22,12 @@ class WindowsManagedSetupTests(unittest.TestCase):
             self.assertEqual(managed_setup.setup_script().name, 'setup-windows.py')
             self.assertEqual(managed_setup.owner_type(), 'windows-supervisor')
 
+    def test_managed_platforms_require_the_model_and_product_setup_helper(self):
+        for target in ('darwin','win32'):
+            with self.subTest(target=target):
+                paths=dict(managed_setup.runtime_payload(target))
+                self.assertIn('scripts/setup-complete.py',paths)
+
     def test_setup_never_adopts_an_external_or_other_platform_owner(self):
         with patch.object(sys, 'platform', 'win32'), patch.object(managed_setup, 'missing_runtime', return_value=[]):
             for saved, expected in (({}, True), ({'managed': {'type': 'windows-supervisor'}}, True),

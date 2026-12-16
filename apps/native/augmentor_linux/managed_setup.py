@@ -24,6 +24,7 @@ MAC_RUNTIME_PAYLOAD = (
     ('dsh/node_modules/@deepseek-ai/dsh/lib/bin.js', 'the bundled DSH runtime'),
     ('dsh/node_modules/.bin/dsh', 'the DSH launcher'),
     ('dsh/node_modules/dsh-resonant-voice/bin/resonant-voice.js', 'the bundled voice plugin'),
+    ('scripts/setup-complete.py', 'the managed model and product setup helper'),
     ('scripts/setup-macos.py', 'the macOS first-run setup'),
 )
 WINDOWS_RUNTIME_PAYLOAD = (
@@ -32,6 +33,7 @@ WINDOWS_RUNTIME_PAYLOAD = (
     ('powershell/pwsh.exe', 'the bundled PowerShell runtime'),
     ('dsh/node_modules/@deepseek-ai/dsh/lib/bin.js', 'the bundled DSH runtime'),
     ('dsh/node_modules/dsh-resonant-voice/bin/resonant-voice.js', 'the bundled voice plugin'),
+    ('scripts/setup-complete.py', 'the managed model and product setup helper'),
     ('scripts/setup-windows.py', 'the Windows first-run setup'),
     ('services/windows_supervisor.py', 'the background runtime owner'),
 )
