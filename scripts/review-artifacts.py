@@ -3,6 +3,7 @@
 """Review clean CI artifact identity, contents and included binary notices."""
 import argparse
 import hashlib
+import office_engine
 import json
 from pathlib import Path,PurePosixPath
 import subprocess
@@ -29,6 +30,7 @@ for artifact in deb['artifacts']:
     with tarfile.open(fileobj=process.stdout,mode='r|') as archive:
         for member in archive:
             name=member.name.removeprefix('./');parts=PurePosixPath(name).parts;count+=1
+            assert 'libreoffice-kit-wasm' not in parts and 'soffice.wasm' not in parts,name
             assert not name.startswith('/') and '..' not in parts,name
             assert not any(part in ('.git','.dsh','.pi','outputs','__pycache__') for part in parts),name
             assert PurePosixPath(name).name not in ('auth.json','models.json','harnesses.json','appearance.json','memory.sqlite3','prompts.sqlite3','.env'),name
@@ -40,7 +42,13 @@ for artifact in deb['artifacts']:
     assert process.wait()==0
     if 'runtime' in path.name:
         release=json.loads(included['release.json']);assert release['source']==deb['source'] and release['version']==deb['version']
+        assert release.get('target')=='debian13-amd64' and release.get('officeBackend')=='linux-native'
+        assert office_engine.record()['files']['assets/soffice.wasm'] not in hashes.values()
+        assert {'config/agent-persona.md','config/browser-recovery.md','release/product.json',
+                'dist/runtime/src/office-native-linux.py','dist/runtime/vendor/office-font-fallbacks/groups.json',
+                'apps/native/augmentor_linux/packaged_ah.py'}<=hashes.keys()
         inventory=json.loads(included['licenses/native-components.json'])
+        assert {'sharp','libvips'}<={item['component'] for item in inventory}
         for item in inventory:
             assert hashes.get(item['path'])==item['sha256'],item['path']
             for notice in item['notices']:assert 'licenses/'+notice in included,(item['component'],notice)

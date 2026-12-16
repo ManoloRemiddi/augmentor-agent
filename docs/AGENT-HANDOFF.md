@@ -1,5 +1,12 @@
 <!-- Copyright © 2026 Manolo Remiddi · SPDX-License-Identifier: LicenseRef-Augmentor-MIT-Resale-1.0 -->
 
+## Debian qualification follow-up
+
+Exercise the packaged host without an Office environment override. Check the
+[Debian preview policy](HARNESS-OFFICE-PREVIEWS.md) and run artifact review,
+clean installation and lifecycle proofs before distribution. A successful
+source checkout test alone does not establish installed behavior.
+
 ## Cross-platform qualification, 16 December 2026
 
 Local integration based on 47194049 combines the Harness draft and main. Keep

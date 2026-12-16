@@ -57,6 +57,7 @@ def codex_prerequisite(target, root=ROOT):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--out', type=Path, required=True)
+    parser.add_argument('--debian-system-office', action='store_true')
     args = parser.parse_args()
     target = args.out.resolve()
     if target.exists() and any(target.iterdir()):
@@ -214,10 +215,15 @@ def main():
     if quickjs_override is not None:
         overrides['quickjs'] = quickjs_override
     (target / 'distribution-overrides.json').write_text(json.dumps(overrides, indent=2) + '\n')
-    (target / 'distribution-exclusions.json').write_text(json.dumps(excluded, indent=2) + '\n')
+    if args.debian_system_office and node_target != {'os':'linux','cpu':'x64'}:
+        raise ValueError('Debian system Office requires Linux x64.')
     if node_target['os'] == 'linux':
         office_engine.stage_entry(target)
-        office_engine.stage_engine(target)
+        if args.debian_system_office:
+            excluded.append(office_engine.exclude_debian_engine(target))
+        else:
+            office_engine.stage_engine(target)
+    (target / 'distribution-exclusions.json').write_text(json.dumps(excluded, indent=2) + '\n')
     subprocess.run([sys.executable, str(ROOT / 'scripts/third-party-notices.py'), '--tree', str(target),
                     '--out', str(target / 'licenses/npm')], check=True)
     print(target)

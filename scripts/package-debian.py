@@ -65,6 +65,14 @@ def node_runtime(app, configuration, cache):
             target.chmod(0o755 if member == 'bin/node' else 0o644)
 
 
+IMAGE_BINARIES = {
+    'node_modules/@img/sharp-linux-x64/lib/sharp-linux-x64-0.35.5.node':
+        ('sharp','0.35.5','cf896cc1b7f3ae9c3e8eb3d7b2b198b8de2824ff7d0681d684bab5a825def335','LICENSE'),
+    'node_modules/@img/sharp-libvips-linux-x64/lib/libvips-cpp.so.8.18.7':
+        ('libvips','1.3.4','4aa73553408c3964071728f4a231a8e86918e39bc49f1fbae75355f7ea933ea9','README.md'),
+}
+
+
 def native_notices(app, configuration):
     expected = {'node/bin/node': 'node', 'node_modules/@esbuild/linux-x64/bin/esbuild': 'esbuild',
                 office_engine.ENGINE + '/assets/soffice.wasm': 'office',
@@ -75,6 +83,7 @@ def native_notices(app, configuration):
                     'node_modules', 'node_modules/@earendil-works/pi-coding-agent/node_modules',
                     'node_modules/@earendil-works/pi-codemode/node_modules',
                     'node_modules/@earendil-works/pi-coding-agent/node_modules/@earendil-works/pi-codemode/node_modules')}}
+    expected.update({name:row[0] for name,row in IMAGE_BINARIES.items()})
     components = []
     for path in sorted(app.rglob('*')):
         if not path.is_file() or path.is_symlink(): continue
@@ -95,7 +104,19 @@ def native_notices(app, configuration):
             components.append(office_engine.validate_bundle(app))
             continue
         content = path.read_bytes()
-        if component == 'quickjs':
+        if relative in IMAGE_BINARIES:
+            _, version, digest, document = IMAGE_BINARIES[relative]
+            package = path.parents[1]
+            if (hashlib.sha256(content).hexdigest()!=digest
+                    or json.loads((package/'package.json').read_text())['version']!=version):
+                raise ValueError('Unexpected native image package: '+relative)
+            name = 'image/'+component+'-'+document
+            (app/'licenses/image').mkdir(exist_ok=True)
+            shutil.copyfile(package/document, app/'licenses'/name)
+            notices = [name]
+            if component=='libvips':
+                notices += ['LGPL-3.0.txt','GPL-3.0.txt']
+        elif component == 'quickjs':
             item = quickjs_engine.validate_bundle(app)
             if item['path'] != relative:
                 raise ValueError('Inactive QuickJS executable in distribution')
@@ -134,7 +155,7 @@ def native_notices(app, configuration):
         'join(dirname(r.resolve("@esbuild/linux-x64/package.json")),"bin/esbuild"),'
         'join(dirname(r.resolve("@silvia-odwyer/photon-node/package.json")),"photon_rs_bg.wasm")]))',
         str(sdk)], text=True))
-    required = {'node/bin/node', *(Path(path).relative_to(app).as_posix() for path in resolved)}
+    required = {'node/bin/node', *IMAGE_BINARIES, *(Path(path).relative_to(app).as_posix() for path in resolved)}
     if json.loads(sdk.read_text())['version'] == '1.1.0':
         required.add(quickjs_engine.validate_bundle(app)['path'])
     root_esbuild = 'node_modules/@esbuild/linux-x64/bin/esbuild'
@@ -181,7 +202,7 @@ def build(output):
     with tempfile.TemporaryDirectory(prefix='augmentor-deb-') as temporary:
         workspace = Path(temporary); runtime = workspace / 'runtime'; desktop = workspace / 'desktop'
         app = runtime / 'usr/lib/augmentor'
-        subprocess.run([sys.executable, str(ROOT / 'scripts/stage-production.py'), '--out', str(app)], check=True)
+        subprocess.run([sys.executable, str(ROOT / 'scripts/stage-production.py'), '--debian-system-office', '--out', str(app)], check=True)
         for name in ('dist', 'apps/native', 'apps/browser', 'apps/harness', 'scripts', 'services', 'adapters', 'config', 'docs', 'licenses', 'LICENSE', 'README.md', 'release/runtime.json', 'release/product.json'):
             copy(ROOT / name, app / name)
         for name in ('desktop-capabilities.json', 'desktop-capabilities.LICENSE'):
@@ -189,8 +210,12 @@ def build(output):
         runpy.run_path(str(Path(__file__).with_name('check-session-assets.py')))['check_session_assets'](app)
         subprocess.run([sys.executable,str(ROOT/'scripts/stage-handy.py'),str(app)],check=True)
         node_runtime(app, configuration, cache)
+        if (os.path.lexists(app/office_engine.ENGINE) or (app/'licenses/office-engine').exists()
+                or not (app/'dist/runtime/src/office-native-linux.py').is_file()
+                or not (app/'dist/runtime/vendor/office-font-fallbacks/groups.json').is_file()):
+            raise ValueError('Invalid Debian system Office payload.')
         native_notices(app, configuration)
-        write(app / 'release.json', json.dumps({**product,'unixHarness':'embedded/1','source':source,'target': configuration['target'],
+        write(app / 'release.json', json.dumps({**product,'unixHarness':'embedded/1','officeBackend':'linux-native','source':source,'target': configuration['target'],
                                                'node': configuration['node'], 'pi': configuration['pi']}, indent=2) + '\n')
         launcher = '#!/bin/sh\n' + HEADER + 'export AUGMENTOR_PI_NODE=/usr/lib/augmentor/node/bin/node\nexport PI_TELEMETRY=0 PI_SKIP_VERSION_CHECK=1\n'
         lease='exec /usr/bin/python3 /usr/lib/augmentor/scripts/run-component.py runtime "$AUGMENTOR_PI_NODE" '
@@ -206,7 +231,7 @@ def build(output):
                     'type': 'stdio', 'allowed_origins': ['chrome-extension://' + identity + '/']}
         for directory in ('etc/chromium/native-messaging-hosts', 'etc/opt/chrome/native-messaging-hosts'):
             write(runtime / directory / 'com.augmentor.agent.json', json.dumps(manifest, indent=2) + '\n')
-        control(runtime, 'augmentor-runtime', version, 'python3 (>= 3.11), python3-gi, udev, kmod, zstd, python3-yaml, python3-websocket, python3-keyring (>= 25.6), python3-secretstorage, gnome-keyring, libc6 (>= 2.36), libstdc++6, libgtk-3-0t64, libwebkit2gtk-4.1-0, libayatana-appindicator3-1, libgtk-layer-shell0, libopenblas0, libvulkan1, libasound2t64, libasound2-plugins, libxdo3, wl-clipboard, xdotool, xwayland', 'Augmentor runtime and Chromium companion')
+        control(runtime, 'augmentor-runtime', version, 'python3 (>= 3.11), python3-gi, udev, kmod, zstd, python3-yaml, python3-websocket, python3-keyring (>= 25.6), python3-secretstorage, gnome-keyring, libc6 (>= 2.36), libstdc++6, libgtk-3-0t64, libwebkit2gtk-4.1-0, libayatana-appindicator3-1, libgtk-layer-shell0, libopenblas0, libvulkan1, libasound2t64, libasound2-plugins, libxdo3, wl-clipboard, xdotool, xwayland, bubblewrap (>= 0.10), fontconfig, fonts-liberation, libreoffice-writer (>= 4:25.2) | libreoffice-writer-nogui (>= 4:25.2), libreoffice-calc (>= 4:25.2) | libreoffice-calc-nogui (>= 4:25.2), libreoffice-impress (>= 4:25.2) | libreoffice-impress-nogui (>= 4:25.2)', 'Augmentor runtime and Chromium companion')
         write(desktop / 'usr/bin/augmentor-agent', launcher + 'exec /usr/lib/augmentor/scripts/augmentor-linux "$@"\n', True)
         write(desktop / 'usr/share/augmentor/desktop-version',version+'\n')
         control(desktop, 'augmentor-desktop', version, f'augmentor-runtime (= {version}), python3-pyside6.qtcore (>= 6.8.2.1), python3-pyside6.qtgui, python3-pyside6.qtwidgets, python3-pyside6.qtnetwork, python3-pyside6.qtdbus, python3-pyside6.qtquick, python3-pyside6.qtquickwidgets, qml6-module-qtquick, qml6-module-qtqml, qml6-module-qtqml-models, qml6-module-qtqml-workerscript, libqt6svg6, qt6-svg-plugins, python3-gi, gir1.2-atspi-2.0, at-spi2-core, gir1.2-gstreamer-1.0, gstreamer1.0-pipewire, gstreamer1.0-plugins-base, python3-yaml, python3-websocket, python3-pygments (>= 2.18), python3-numpy (>= 1.24), fonts-dejavu-core, libglib2.0-bin', 'Augmentor Agent Desktop application')

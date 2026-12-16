@@ -1,5 +1,18 @@
 <!-- Copyright © 2026 Manolo Remiddi · SPDX-License-Identifier: LicenseRef-Augmentor-MIT-Resale-1.0 -->
 
+## Debian 13 qualification, December 2026
+
+The Debian runtime candidate uses the system LibreOffice converter for Office
+previews. The package pulls in Writer, Calc, Impress, fonts and bubblewrap.
+The packaged host reads the backend from release.json. Conversion works on
+private copies inside a network-isolated sandbox. If namespaces or the
+converter are unavailable, preview fails without running outside the sandbox.
+
+Staging verifies the pinned input inventories and excludes the unqualified
+Wasm converter from the Debian payload. Artifact review checks the exclusion
+and the native sharp and libvips notices. The source qualification gate for
+shipping the Wasm engine remains closed. This change is specific to Debian.
+
 [Storage-safe source follow-up](HARNESS-BUILD-STORAGE.md#resumed-ci-failure-correction):
 the Linux supervised worker now checks source identity after renderer errors as
 well as successful rendering. It reports a concurrent source change consistently

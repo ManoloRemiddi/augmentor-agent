@@ -172,7 +172,10 @@ export class Host {
   private officePreview?:PiOfficePreview;
   private office(){
     if(this.officePreview)return this.officePreview;
-    const backend=process.env.AUGMENTOR_OFFICE_BACKEND;
+    const manifest=new URL('../../../release.json',import.meta.url);
+    const release=existsSync(manifest)?JSON.parse(readFileSync(manifest,'utf8')):null;
+    const backend=release?.target==='debian13-amd64'&&release.officeBackend==='linux-native'
+      ?'linux-native':process.env.AUGMENTOR_OFFICE_BACKEND;
     if(backend&&backend!=='pinned-kit'&&backend!=='linux-native'&&backend!=='linux-process-wasm'&&backend!=='linux-managed-wasm')throw new PreviewReadError('gateway/service-unavailable','Unknown Office backend.');
     return this.officePreview=new PiOfficePreview(async(scope,kind,p,signal)=>{if(this.previewAuthority(scope.sessionId).cwd!==scope.workspaceRoot)throw new PreviewReadError('gateway/forbidden','The preview workspace changed.');return this.previewFile(scope.sessionId,kind,p,signal);},backend==='linux-native'?createLinuxNativeOfficeConverter:backend==='linux-managed-wasm'?(options)=>createLinuxManagedOfficeConverter(options??{},this.dirs.state):backend==='linux-process-wasm'?createLinuxProcessOfficeConverter:undefined);
   }

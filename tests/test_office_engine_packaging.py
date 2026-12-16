@@ -36,6 +36,19 @@ class OfficeEnginePackagingTests(unittest.TestCase):
     def stage(self):
         return office.stage_engine(self.app)
 
+    def test_system_office_excludes_only_the_exact_engine_and_retains_source(self):
+        meta = office.exclude_debian_engine(self.app)
+        self.assertEqual(meta['name'],'@deepseek-ai/libreoffice-kit-wasm')
+        self.assertFalse((self.app/office.ENGINE).exists())
+        for name, digest in office.record()['entryPackage']['files'].items():
+            self.assertEqual(office.sha(self.app/office.ENTRY/name),digest)
+
+    def test_unknown_engine_is_not_removed_or_approved(self):
+        extra = self.app/office.ENGINE/'unknown'
+        extra.write_text('fixture')
+        with self.assertRaises(ValueError):office.exclude_debian_engine(self.app)
+        self.assertEqual(extra.read_text(),'fixture')
+
     def test_actual_engine_exports_exact_notices_and_all_engine_build_sources(self):
         before = office.sha(self.app / office.ENGINE / 'assets/soffice.wasm')
         result = self.stage()

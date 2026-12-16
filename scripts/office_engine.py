@@ -112,6 +112,14 @@ def validate_inputs(app, root=ROOT):
     return item
 
 
+def exclude_debian_engine(app):
+    """Retain the built entry and sources, never distribute the unqualified Wasm."""
+    item = validate_inputs(app)
+    shutil.rmtree(app/ENGINE)
+    return {'name':item['package']['name'],'version':item['package']['version'],
+            'reason':'Debian uses system LibreOffice inside bubblewrap'}
+
+
 def exports(item):
     return {**NOTICES, **{name: (ENGINE, name) for name in item['files'] if name.startswith('sources/')},
             **{'entry/' + name: (ENTRY, name) for name in item['entryPackage']['files']}}
