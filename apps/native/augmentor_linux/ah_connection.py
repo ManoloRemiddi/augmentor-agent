@@ -106,7 +106,14 @@ def windows_selection():
 
 def selection():
     """Return non-secret IPC/profile metadata from the existing installation."""
-    if sys.platform == 'win32':
+    packaged = None
+    if sys.platform in ('linux','darwin') and not os.environ.get('AUGMENTOR_AH_CONNECTION'):
+        from .packaged_ah import installed
+        packaged = installed()
+    if packaged:
+        profile, root, version = packaged
+        start = 'packaged-unix'
+    elif sys.platform == 'win32':
         if os.environ.get('AUGMENTOR_AH_CONNECTION'):
             profile, root, version = windows_selection()
             start = None
@@ -179,6 +186,10 @@ def ensure_running(expected):
         raise ValueError('The selected Harness changed. Reconnect before continuing; no action was replayed.')
     if sys.platform == 'win32' and current['start'] == 'windows-supervisor':
         from platform_adapters.windows_harness import start
+        start(current)
+        return
+    if current['start'] == 'packaged-unix':
+        from .packaged_ah import start
         start(current)
         return
     if not current['start']:

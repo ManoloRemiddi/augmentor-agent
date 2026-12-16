@@ -100,6 +100,13 @@ jobs:
           "$project/python/bin/python3" -I -B scripts/proof-handy-component.py --runtime "$project/components/handy/runtime"
           "$project/node/bin/node" scripts/app-sdk-bundle-proof.mjs "$project"
           codesign --verify --deep --strict "$app"
+      - name: Verify the packaged Harness in a clean account fixture
+        run: |
+          app="$PWD/outputs/macos/Augmentor Agent Desktop.app"
+          project="$app/Contents/Resources/app"
+          "$project/python/bin/python3" -I -B scripts/unix-harness-proof.py "$project"
+          QT_QPA_PLATFORM=offscreen "$project/python/bin/python3" -I -B scripts/first-run-proof.py "$project" --ah
+          codesign --verify --deep --strict "$app"
       - name: Exercise bundled DSH and Qt with an isolated model fixture
         env:
           AUGMENTOR_PROOF_QT_PLATFORM: offscreen

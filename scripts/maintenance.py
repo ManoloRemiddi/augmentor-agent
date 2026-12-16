@@ -162,6 +162,9 @@ def prepare(component):
                 if label=='Codex':
                     prepared.append(connection)
                     connection.call('host.prepareShutdown')
+        if component=='all' and sys.platform=='linux':
+            from augmentor_linux.packaged_ah import stop
+            stop()
         if desktop:
             start=identity(desktop['pid']);desktop_call('shutdown');wait_exit(desktop['pid'],start)
         if ui:

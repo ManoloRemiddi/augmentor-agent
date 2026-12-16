@@ -21,7 +21,25 @@ profile leaves its original storage intact. Explicit saved choices
 mutating conversation cannot switch owners. Workspace-embedded Browser profiles
 keep their registered engine and do not acquire standalone harness switching.
 
-AH is the installed Augmentor Harness, not a renamed legacy Pi installation.
+The Debian and Mac development packages declare an embedded Harness. A fresh
+account uses the bundled runtime with a separate private configuration, state
+directory and workspace. Desktop and Browser share one owner. A private marker
+records the initial choice. Missing or conflicting registrations require repair
+before reconnecting. An existing standalone registration keeps priority on first
+use and its data stays in place. The legacy Pi profile remains separate.
+
+Linux maintenance for all components closes the packaged owner through its
+authenticated local socket. On Mac, after closing the clients, run the following
+from the installed bundle's Contents/Resources/app directory before replacement
+if the packaged owner is still running.
+
+```sh
+./python/bin/python3 -I -B scripts/ah-connection.py --stop-packaged
+```
+
+This command refuses to interrupt a busy owner or discard unsent Harness drafts.
+It leaves separately registered owners alone.
+
 On MX, the connection follows the existing login controller's explicit review
 selection and verified launcher. It uses that entry's socket, model catalog,
 working folder and shared prompt/memory stores. On macOS, the adapter reads the

@@ -42,6 +42,16 @@ The repaired reader preserved the reply through an actual Mac Qt approval,
 question, fork and continuation in an isolated development bundle. Test both
 hosted architectures again before drawing package conclusions.
 
+The Unix package change after 06655f27 passed isolated fresh default setup,
+a deterministic provider check, file writing, model restore without replay,
+concurrent client startup, draft refusal and a cold restart on a staged Linux
+tree and a Mac ARM64 development bundle. The local Mac build used the pinned
+Node and system npm 10 with a native sharp round trip after excluding the
+redundant optional Wasm image engine. Hosted equivalents remain required.
+Windows staging removes npm's checked private GUI alias before moving the
+dependency directory. All other redirects remain subject to the payload seal.
+The legacy managed DSH profile junction is separate.
+
 ## Pi browser resubscription
 
 The earlier lost-watch report below now has a focused repair. The Windows x64

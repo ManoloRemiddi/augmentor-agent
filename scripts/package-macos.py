@@ -26,7 +26,7 @@ import urllib.request
 ROOT = Path(__file__).resolve().parents[1]
 HEADER = '# Copyright © 2026 Manolo Remiddi · SPDX-License-Identifier: LicenseRef-Augmentor-MIT-Resale-1.0\n'
 COMPANION_NATIVE_MODULES = ('__init__.py','pi_client.py','prompt_client.py','runtime_start.py',
-                            'preferences.py','dictation.py','ah_connection.py','platform_runtime.py')
+                            'preferences.py','dictation.py','ah_connection.py','packaged_ah.py','platform_runtime.py')
 COMPANION_PYTHON_PACKAGES = ('PyYAML', 'websocket-client', 'keyring',
                             'jaraco.classes', 'jaraco.context', 'jaraco.functools', 'more-itertools')
 
@@ -246,7 +246,7 @@ def main():
     subprocess.run([sys.executable, str(ROOT/'scripts/stage-dsh.py'),
         '--out', str(project/'dsh'), '--node', str(project/'node/bin/node')], check=True)
     product = json.loads((ROOT/'release/product.json').read_text())
-    packaged_config=dict(config)
+    packaged_config=dict(config, unixHarness='embedded/1')
     dsh_payload = json.loads((project/'dsh/payload.json').read_text())
     packaged_config['dsh'] = {
         'version':json.loads((ROOT/'release/dsh/package.json').read_text())['dependencies']['@deepseek-ai/dsh'],

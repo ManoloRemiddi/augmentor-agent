@@ -18,17 +18,32 @@ import time
 
 ROOT=Path(__file__).resolve().parents[1]
 APP=Path(sys.argv[1]).resolve() if len(sys.argv)>1 else ROOT
-sys.path.insert(0,str(APP/'apps/native'))
+sys.path[:0]=[str(APP/'apps/native'),str(APP/'services')]
+packaged='--ah' in sys.argv[2:]
 from PySide6.QtWidgets import QApplication
 from PySide6.QtCore import Qt
 from PySide6.QtTest import QTest
 from augmentor_linux.window import Window
 
-with tempfile.TemporaryDirectory(prefix='augmentor-first-run-') as directory:
-    work=Path(directory);target=work/'completed.txt';requests=[]
+with tempfile.TemporaryDirectory(prefix='aug-first-',dir='/tmp') as directory:
+    work=Path(directory).resolve();target=work/'completed.txt';requests=[]
     os.environ.update(AUGMENTOR_PI_CONFIG=str(work/'config'),AUGMENTOR_PI_STATE=str(work/'state'),
         AUGMENTOR_SHARED_DATA=str(work/'prompts'),AUGMENTOR_SHARED_STATE=str(work/'shared-state'),
         AUGMENTOR_PI_SOCKET=str(work/'runtime.sock'),AUGMENTOR_PI_NO_AUTOSTART='1',PI_OFFLINE='1')
+    config=work/'config/agent/models.json'
+    if packaged:
+        for key in list(os.environ):
+            if key.startswith(('AUGMENTOR_', 'DSH_', 'PI_')) and key!='AUGMENTOR_PROOF_OUTPUT':
+                del os.environ[key]
+        os.environ.update(HOME=str(work),XDG_RUNTIME_DIR=str(work/'run'),XDG_STATE_HOME=str(work/'state'),
+            XDG_DATA_HOME=str(work/'data'),XDG_CONFIG_HOME=str(work/'config'),PI_OFFLINE='1',
+            AUGMENTOR_SHARED_DATA=str(work/'prompts'),AUGMENTOR_SHARED_STATE=str(work/'shared-state'),
+            AUGMENTOR_PYTHON=sys.executable,AUGMENTOR_PI_NODE=str(APP/'node/bin/node'))
+        from augmentor_linux.adapters.ah import AhAdapter
+        owner=AhAdapter()
+        assert owner.binding and owner.binding['start']=='packaged-unix',owner.problem
+        assert all(Path(path).is_relative_to(work) for path in owner.binding['profile'].values())
+        config=Path(owner.binding['profile']['config'])/'agent/models.json'
     class Model(http.server.BaseHTTPRequestHandler):
         def log_message(self,*_):pass
         def do_POST(self):
@@ -46,19 +61,20 @@ with tempfile.TemporaryDirectory(prefix='augmentor-first-run-') as directory:
     threading.Thread(target=server.serve_forever,daemon=True).start()
     bundled=APP/'node/bin/node';node=str(bundled) if bundled.exists() else shutil.which('node')
     log=(work/'runtime.log').open('wb')
-    process=subprocess.Popen([node,str(APP/'dist/runtime/src/main.js')],stdout=log,stderr=log)
+    process=None if packaged else subprocess.Popen([node,str(APP/'dist/runtime/src/main.js')],stdout=log,stderr=log)
     app=QApplication.instance() or QApplication([]);window=None
     def until(check,timeout=20):
         end=time.monotonic()+timeout
         while time.monotonic()<end:
-            assert process.poll() is None,(work/'runtime.log').read_text()
+            assert process is None or process.poll() is None,(work/'runtime.log').read_text()
             app.processEvents()
             if check():return
             QTest.qWait(20)
         raise AssertionError('First-run proof timed out: '+(window.status.text() if window else 'starting'))
     try:
-        until(lambda:(work/'runtime.sock').exists())
-        window=Window(preview=False,harness='pi');window.show()
+        if process:until(lambda:(work/'runtime.sock').exists())
+        window=Window(preview=False,harness=None if packaged else 'pi');window.show()
+        if packaged:assert window.controller.harness=='ah'
         until(lambda:window.setup_dialog and window.setup_dialog.isVisible())
         dialog=window.setup_dialog
         assert not dialog.save.isEnabled()
@@ -69,7 +85,7 @@ with tempfile.TemporaryDirectory(prefix='augmentor-first-run-') as directory:
         app.processEvents();dialog.grab().save(str(output/'first-run-setup.png'))
         QTest.mouseClick(dialog.check,Qt.MouseButton.LeftButton)
         until(lambda:dialog.save.isEnabled())
-        assert not (work/'config/agent/models.json').exists(),'Check persisted configuration'
+        assert not config.exists(),'Check persisted configuration'
         assert len(requests)==1 and not requests[0].get('tools')
         dialog.model.setText('fixture-edited');assert not dialog.save.isEnabled()
         dialog.model.setText('fixture');QTest.mouseClick(dialog.check,Qt.MouseButton.LeftButton)
@@ -77,9 +93,9 @@ with tempfile.TemporaryDirectory(prefix='augmentor-first-run-') as directory:
         QTest.mouseClick(dialog.save,Qt.MouseButton.LeftButton)
         until(lambda:dialog.finished_setup and not dialog.isVisible())
         assert not dialog.key.text()
-        configured=json.loads((work/'config/agent/models.json').read_text())
+        configured=json.loads(config.read_text())
         assert configured['providers']['augmentor-first-run-fixture']['models'][0]['id']=='fixture'
-        assert (work/'config/agent/models.json').stat().st_mode&0o777==0o600
+        assert config.stat().st_mode&0o777==0o600
         assert window.model_picker.currentData()['model']=='fixture'
         window.composer.setPlainText('Create the first-run fixture file.')
         QTest.mouseClick(window.send_button,Qt.MouseButton.LeftButton)
@@ -88,7 +104,8 @@ with tempfile.TemporaryDirectory(prefix='augmentor-first-run-') as directory:
         until(lambda:any(role=='Augmentor' for role,_ in window.messages))
         window.close();window=None
         before=len(requests)
-        window=Window(preview=False,harness='pi');window.show()
+        window=Window(preview=False,harness=None if packaged else 'pi');window.show()
+        if packaged:assert window.controller.harness=='ah'
         until(lambda:window.controller.online)
         QTest.qWait(300)
         assert window.setup_dialog is None,'Setup reopened over an existing model'
@@ -98,12 +115,33 @@ with tempfile.TemporaryDirectory(prefix='augmentor-first-run-') as directory:
         (output/'first-run-proof.json').write_text(json.dumps(result,indent=2)+'\n');print(json.dumps(result),flush=True)
     finally:
         if window:window.close()
-        process.terminate()
-        try:process.wait(timeout=10)
-        except subprocess.TimeoutExpired:process.kill();process.wait()
+        if process:
+            process.terminate()
+            try:process.wait(timeout=10)
+            except subprocess.TimeoutExpired:process.kill();process.wait()
+        else:
+            endpoint=Path(owner.binding['profile']['socket'])
+            if endpoint.exists():
+                assert owner.call('host.shutdown')['accepted']
+                until(lambda:not endpoint.exists())
         # Both shared companions deliberately survive a chat/runtime restart.
         # Close this fixture's services before deleting their private state.
         sys.path.insert(0,str(APP/'scripts'))
-        from maintenance import stop_companions
-        stop_companions()
+        if sys.platform=='darwin':
+            import socket,struct,signal
+            from platform_support import require_same_user
+            for name in ('prompts.sock','dual-memory.sock'):
+                path=work/'shared-state'/name
+                with socket.socket(socket.AF_UNIX,socket.SOCK_STREAM) as peer:
+                    peer.settimeout(2)
+                    try:peer.connect(str(path))
+                    except (FileNotFoundError,ConnectionRefusedError):continue
+                    require_same_user(peer)
+                    pid=struct.unpack('i',peer.getsockopt(0,2,4))[0]
+                    assert pid>1 and pid!=os.getpid()
+                    os.kill(pid,signal.SIGTERM)
+                until(lambda:not path.exists())
+        else:
+            from maintenance import stop_companions
+            stop_companions()
         server.shutdown();server.server_close();log.close()

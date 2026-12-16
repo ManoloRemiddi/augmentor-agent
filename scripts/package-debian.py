@@ -190,7 +190,7 @@ def build(output):
         subprocess.run([sys.executable,str(ROOT/'scripts/stage-handy.py'),str(app)],check=True)
         node_runtime(app, configuration, cache)
         native_notices(app, configuration)
-        write(app / 'release.json', json.dumps({**product,'source':source,'target': configuration['target'],
+        write(app / 'release.json', json.dumps({**product,'unixHarness':'embedded/1','source':source,'target': configuration['target'],
                                                'node': configuration['node'], 'pi': configuration['pi']}, indent=2) + '\n')
         launcher = '#!/bin/sh\n' + HEADER + 'export AUGMENTOR_PI_NODE=/usr/lib/augmentor/node/bin/node\nexport PI_TELEMETRY=0 PI_SKIP_VERSION_CHECK=1\n'
         lease='exec /usr/bin/python3 /usr/lib/augmentor/scripts/run-component.py runtime "$AUGMENTOR_PI_NODE" '

@@ -89,6 +89,22 @@ def main():
     excluded.append({'name': metadata['name'], 'version': metadata['version'],
                      'path': 'dist/bundle',
                      'reason': 'unused standalone CLI/RPC bundles; Augmentor uses the locked unbundled SDK'})
+    if node_target == {'os':'darwin','cpu':'arm64'}:
+        # Some npm versions also install a different image engine on ARM Macs.
+        fallback = target/'node_modules/@img/sharp-wasm32'
+        if fallback.exists():
+            meta = json.loads((fallback/'package.json').read_text(encoding='utf-8'))
+            if meta['name'] != '@img/sharp-wasm32' or meta['version'] != '0.35.5':
+                raise ValueError('Recheck the optional Mac image engine before staging.')
+            if not (target/'node_modules/@img/sharp-darwin-arm64/package.json').is_file():
+                raise ValueError('Missing native Mac image engine.')
+            shutil.rmtree(fallback)
+            excluded.append({'name':meta['name'],'version':meta['version'],
+                             'reason':'ARM Mac uses the native sharp image engine'})
+        subprocess.run(['node','--input-type=module','-e',
+            "import sharp from 'sharp'; const b=await sharp({create:{width:3,height:2,channels:3,background:'#315add'}}).png().toBuffer();"
+            "const m=await sharp(b).metadata(); if(m.width!==3||m.height!==2||m.format!=='png')process.exit(1)"],
+            cwd=target,check=True)
     # msgpackr's optional string accelerator is not required: its public Node
     # loader catches absence and retains the JavaScript implementation. Ship
     # that portable path instead of ABI-specific prebuilt native addons.

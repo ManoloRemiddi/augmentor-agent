@@ -30,6 +30,9 @@ test -s /home/beta/preview.png
 apt-get install -y --no-install-recommends python3-pyside6.qttest xvfb xauth dbus-x11 kwin-x11 kglobalacceld xdotool x11-utils > /tmp/apt-ui-proof.log
 runuser -u beta -- dbus-run-session -- xvfb-run -a python3 /usr/lib/augmentor/scripts/proof-handy-component.py --runtime /usr/lib/augmentor/components/handy/runtime
 runuser -u beta -- mkdir /home/beta/first-run-evidence
+runuser -u beta -- python3 -I -B /usr/lib/augmentor/scripts/unix-harness-proof.py /usr/lib/augmentor
+runuser -u beta -- env AUGMENTOR_PROOF_OUTPUT=/home/beta/ah-first-run-evidence QT_QPA_PLATFORM=xcb python3 /usr/lib/augmentor/scripts/x11-session.py dbus-run-session -- python3 /usr/lib/augmentor/scripts/first-run-proof.py /usr/lib/augmentor --ah
+test -s /home/beta/ah-first-run-evidence/first-run-proof.json
 runuser -u beta -- env AUGMENTOR_PROOF_OUTPUT=/home/beta/first-run-evidence QT_QPA_PLATFORM=xcb python3 /usr/lib/augmentor/scripts/x11-session.py dbus-run-session -- python3 /usr/lib/augmentor/scripts/first-run-proof.py /usr/lib/augmentor
 test -s /home/beta/first-run-evidence/first-run-proof.json
 runuser -u beta -- env AUGMENTOR_PROOF_OUTPUT=/home/beta/first-run-evidence AUGMENTOR_UI_PROOF=/usr/lib/augmentor/scripts/shortcut-launch-proof.py bash /usr/lib/augmentor/scripts/native-x11-proof.sh
