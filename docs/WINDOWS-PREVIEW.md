@@ -128,3 +128,18 @@ in public mode. Publish installers, SHA256SUMS and this guide together. Unsigned
 public preview is distinct from future signed/stable delivery. Hosted rendering is
 not a physical acceptance test; x64's hosted Server runner does not install this
 25H2-only public Setup.
+
+### Migration rehearsal on December 16
+
+In a disposable standard Windows x64 account, the development build at
+`39e69c59` (0.2.13) was uninstalled before installing the public 0.2.14 preview
+at `8dabb243`. The same procedure restored the exact prior installer. All
+514 monitored settings and data entries matched at each transition. The
+bundled managed DSH integration reopened the same conversation and added
+a deterministic reply on each build, including after rollback. Both installed
+Desktop executables rendered a preview.
+
+This covers a synthetic managed DSH profile with a loopback model. It does
+not qualify overlay installation, a separate development Harness, all 0.2.13
+distributions, startup registration, or reboot. Keep the clean-profile guidance
+above for public installations.

@@ -136,6 +136,14 @@ def destinations(home):
     return (target/'browser/dist/index.js',target/'browser/package.json',target/'ownership.json',home/'profiles/web/cordis.patch.yml')
 
 
+def check_destination_directories(home):
+    # Legacy installations may have group-writable Browser subdirectories.
+    # Check every destination before fencing startup or replacing the first
+    # file. The per-write check in atomic() still guards later changes.
+    for path in destinations(home):
+        gate.directory(path.parent)
+
+
 def incoming_seal(root,digest):
     if not isinstance(digest,str) or not re.fullmatch('[a-f0-9]{64}',digest):raise ValueError('Bind the reviewed immutable incoming artifact.')
     value=deployment.verify(root)
@@ -164,6 +172,7 @@ def prepare(stage,stage_sha,output,artifact_sha,guard,*,cold_backup=None):
         archive=Path(cold_backup['root'])
         if output.is_relative_to(archive) or archive.is_relative_to(output):
             raise ValueError('Keep configuration recovery storage separate from its cold archive.')
+    check_destination_directories(home)
     rows=[];originals=[];candidates=[]
     for asset,path in zip(ASSETS,destinations(home)):
         original=preserve.read(path);candidate=preserve.read(stage/asset,private=True);mode=path.stat().st_mode&0o777
@@ -185,6 +194,7 @@ def prepare(stage,stage_sha,output,artifact_sha,guard,*,cold_backup=None):
     atomic(output/'status.json',encoded({'phase':'prepared'}),exclusive=True)
     # Revalidate after durable backups and before publishing the startup fence.
     preserve.verify(stage,stage_sha);require(guard,home)
+    check_destination_directories(home)
     parent=os.open(output.parent,os.O_RDONLY|os.O_DIRECTORY|os.O_NOFOLLOW)
     try:os.fsync(parent)  # Persist the new backup directory entry before its fence.
     finally:os.close(parent)
@@ -258,6 +268,7 @@ def commit(output,digest,guard):
     output=Path(output);require_publication_owner(output,guard);value,status=inspect(output,digest,guard)
     if status['phase'] not in ('prepared','applying','applied'):raise ValueError('A reversing transaction cannot be applied.')
     validate_suppliers(output,value,guard)
+    check_destination_directories(guard.home)
     targets(value);atomic(output/'status.json',encoded({'phase':'applying'}))
     for index,row in enumerate(value['files']):
         require(guard,guard.home);current=targets(value)

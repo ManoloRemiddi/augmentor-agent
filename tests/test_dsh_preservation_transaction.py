@@ -35,6 +35,32 @@ class PreservationTransactionFixture(PreservationFixture):
 
 
 class PreservationTransactionTests(PreservationTransactionFixture):
+    def test_unprotected_browser_folder_refused_before_any_startup_fence(self):
+        for parent in {path.parent for path in tx.destinations(self.home)}:
+            with self.subTest(parent=parent), self.guard() as guard:
+                parent.chmod(0o775)
+                try:
+                    with self.assertRaisesRegex(ValueError, 'protected from other writers'):
+                        self.prepare(guard)
+                    self.assertFalse(self.backup.exists())
+                    self.assertFalse(any(path.exists() for path in tx.fence_paths(guard)))
+                    self.assert_before()
+                finally:
+                    parent.chmod(0o700)
+
+    def test_late_permission_change_refused_before_first_replacement(self):
+        with self.guard() as guard:
+            digest=self.prepare(guard)
+            parent=tx.destinations(self.home)[-1].parent
+            parent.chmod(0o775)
+            try:
+                with self.assertRaisesRegex(ValueError, 'protected from other writers'):
+                    tx.commit(self.backup,digest,guard)
+                self.assert_before()
+            finally:
+                parent.chmod(0o700)
+            self.assertTrue(tx.rollback(self.backup,digest,guard)['configurationRestored'])
+
     def test_apply_is_fenced_then_exact_reverse_preserves_modes_and_shared_bytes(self):
         tx.destinations(self.home)[0].chmod(0o644)  # Existing owner assets need not all be 0600.
         modes={str(p):p.stat().st_mode&0o777 for p in tx.destinations(self.home)}
