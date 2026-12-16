@@ -38,7 +38,30 @@ test('offline import cold-opens labelled Pi context and completed GUI tools with
  const display=[...new DisplayHistory(join(f.state,'sessions',receipt.sessionId+'.events.jsonl')).all()],bindings=toolOwnership(display),chat=projectChat(display,{toolBindings:bindings});
  assert.equal(chat.filter(x=>x.kind==='user').length,1);assert.equal(chat.find(x=>x.kind==='tool').status,'finished');assert.equal(bindings.get(6).id,bindings.get(7).id);assert.equal(display[0].data.importedFrom.sourceSeq,0);assert.equal(display[0].seq,1);assert.deepEqual(display.flatMap(e=>piTranscriptEvent(e)),[],'historical records are not recaptured into automatic memory');
  assert.equal(await readFile(join(f.cwd,'original.txt'),'utf8'),'Original authored bytes\n');assert.deepEqual(await readFile(f.source),sourceBefore);assert.deepEqual(await readFile(join(f.state,receipt.rawArchive)),sourceBefore);
- assert.equal(receipt.relatedSessionsArchived,1);assert.deepEqual(JSON.parse(await readFile(join(f.state,'session-organization.json'))).pinnedSessionIds,[receipt.sessionId]);assert.equal((await stat(meta.file)).mode&0o077,0);
+ assert.equal(receipt.relatedSessionsArchived,1);assert.deepEqual(JSON.parse(await readFile(join(f.state,'session-organization.json'))).pinnedSessionIds,[receipt.sessionId]);
+ if(process.platform==='win32'){
+  // Native SDK journals inherit their private session directory ACL.
+  const check=`
+import sys,win32security as sec,ntsecuritycon as nt
+from pathlib import Path
+sys.path.insert(0,str(Path(sys.argv[1])/'services'))
+from platform_adapters.windows_identity import require_private_directory,sid_string,reject_reparse_ancestors
+file=reject_reparse_ancestors(Path(sys.argv[2]))
+require_private_directory(file.parent)
+sd=sec.GetFileSecurity(str(file),sec.OWNER_SECURITY_INFORMATION|sec.DACL_SECURITY_INFORMATION)
+assert sec.ConvertSidToStringSid(sd.GetSecurityDescriptorOwner())==sid_string()
+acl=sd.GetSecurityDescriptorDacl()
+assert acl is not None
+user=False
+for i in range(acl.GetAceCount()):
+    (kind,flags),mask,sid=acl.GetAce(i)
+    identity=sec.ConvertSidToStringSid(sid)
+    assert kind==sec.ACCESS_ALLOWED_ACE_TYPE and identity in {sid_string(),'S-1-5-18'}
+    user |= identity==sid_string() and mask & nt.FILE_ALL_ACCESS==nt.FILE_ALL_ACCESS
+assert user
+`;
+  await promisify(execFile)(process.env.AUGMENTOR_PYTHON??'python',['-I','-B','-c',check,applicationRoot,meta.file]);
+ }else assert.equal((await stat(meta.file)).mode&0o077,0);
  manager.appendMessage({role:'user',content:'New explicit human follow-up',timestamp:1700000001000});assert.equal(SessionManager.open(meta.file).buildSessionContext().messages.at(-1).content,'New explicit human follow-up');
 });
 test('changed source and an occupied target fail without overwriting either side',async t=>{
