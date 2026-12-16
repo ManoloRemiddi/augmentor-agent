@@ -12,7 +12,7 @@ test('Desktop composer and Browser bridge continue AH chats through one real SDK
  const description=await f.call('host.describe'),profile={config:f.config,state:f.state,workspace:f.workspace,socket:join(f.state,'runtime.sock'),sharedState:f.env.AUGMENTOR_SHARED_STATE,sharedData:f.env.AUGMENTOR_SHARED_DATA};
  const record=join(f.root,'ah-connection.json');await writeFile(record,JSON.stringify({schema:'augmentor-ah-connection/1',profile,root:appRoot,version:description.version}),{mode:0o600});
  const env={...f.env,AUGMENTOR_AH_CONNECTION:record,PYTHONPATH:join(appRoot,'apps/native'),QT_QPA_PLATFORM:'offscreen'};
- const py=process.env.AUGMENTOR_TEST_PYTHON??resolve('.venv/bin/python');
+ const py=process.env.AUGMENTOR_TEST_PYTHON??process.env.AUGMENTOR_PYTHON??'python3';
  const {stdout}=await promisify(execFile)(py,['-B',resolve('tests/fixtures/ah-native-surface.py'),appRoot],{env,timeout:75000,maxBuffer:65536});
  assert.equal(JSON.parse(stdout.trim()).restoredAhConversation,true);
  async function browser(){
