@@ -111,7 +111,7 @@ const result=await build({
   entryNames:'dsh-gui',bundle:true,format:'esm',platform:'browser',target:'chrome120',
   jsx:'automatic',minify:false,metafile:true,legalComments:'eof',splitting:true,chunkNames:'[name]-[hash]',write:false,
   nodePaths:[join(ui,'node_modules'),join(root,'node_modules')],loader:{'.woff2':'file','.woff':'file','.ttf':'file','.png':'file','.svg':'dataurl'},
-  define:{'__DSH_CTX_VERSION__':'"0.68.1"','process.env.NODE_ENV':'"production"','process.env.DSH_CLIENT_TITLE':'"Augmentor Harness"','process.env.DSH_CLIENT_VERSION':'"0.2.13"','process.env.DSH_CLIENT_COMMIT_HASH':'undefined','process.env.DSH_CLIENT_GIT_DIRTY':'"false"'},
+  define:{'__DSH_CTX_VERSION__':'"0.68.1"','process.env.NODE_ENV':'"production"','process.env.DSH_CLIENT_TITLE':'"Augmentor Harness"','process.env.DSH_CLIENT_VERSION':JSON.stringify(JSON.parse(readFileSync(join(root,'release/product.json'),'utf8')).version),'process.env.DSH_CLIENT_COMMIT_HASH':'undefined','process.env.DSH_CLIENT_GIT_DIRTY':'"false"'},
   plugins:[spreadsheetResolver,pinnedPublicResolver],
 });
 const allBrowserInputs=[...new Set([...Object.keys(result.metafile.inputs),...Object.keys(excelWorker.metafile.inputs)])];

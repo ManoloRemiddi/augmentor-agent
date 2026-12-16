@@ -13,7 +13,7 @@ product = json.loads((ROOT / 'release/product.json').read_text())
 version = product['version']
 files = {}
 for name in ('package.json', 'package-lock.json', 'apps/browser/package.json',
-             'apps/browser/package-lock.json', 'apps/browser/plugin/package.json',
+             'apps/browser/package-lock.json', 'apps/browser/plugin/package.json', 'apps/browser/plugin/package-lock.json',
              'apps/browser/extension/manifest.json', 'adapters/dsh-prompt-library/package.json'):
     value = json.loads((ROOT / name).read_text())
     value['version'] = version

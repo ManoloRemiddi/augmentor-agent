@@ -1,6 +1,7 @@
 // Copyright © 2026 Manolo Remiddi · SPDX-License-Identifier: LicenseRef-Augmentor-MIT-Resale-1.0
+import RELEASE from '../../release/product.json' with {type:'json'};
 export const KEYLESS_CHOICES=[['bing','Bing'],['ddg-html','DuckDuckGo HTML'],['ddg-lite','DuckDuckGo Lite'],['tavily','Tavily anonymous'],['searxng','SearXNG']];
-export const KEYLESS_DEFAULTS={engineOrder:['bing','ddg-html','ddg-lite','tavily'],maxResults:10,region:'wt-wt',lang:'en',timeoutMs:8000,searxngInstances:[],blockedDomains:[],enableFetch:true,fetchLimits:{maxResponseBytes:5000000,maxBodyChars:100000,timeoutMs:30000,maxRedirects:5,userAgent:'Augmentor-Harness/0.2.13'}};
+export const KEYLESS_DEFAULTS={engineOrder:['bing','ddg-html','ddg-lite','tavily'],maxResults:10,region:'wt-wt',lang:'en',timeoutMs:8000,searxngInstances:[],blockedDomains:[],enableFetch:true,fetchLimits:{maxResponseBytes:5000000,maxBodyChars:100000,timeoutMs:30000,maxRedirects:5,userAgent:`Augmentor-Harness/${RELEASE.version}`}};
 export function keylessDraftOf(v=KEYLESS_DEFAULTS){return {...Object.fromEntries(KEYLESS_CHOICES.map(([key])=>['order_'+key,v.engineOrder.includes(key)?String(v.engineOrder.indexOf(key)+1):''])),maxResults:String(v.maxResults),region:v.region,lang:v.lang,timeoutSeconds:String(v.timeoutMs/1000),searxngInstances:v.searxngInstances.join(', '),blockedDomains:v.blockedDomains.join(', '),enableFetch:v.enableFetch,fetchMB:String(v.fetchLimits.maxResponseBytes/1000000),fetchChars:String(v.fetchLimits.maxBodyChars),fetchSeconds:String(v.fetchLimits.timeoutMs/1000),fetchRedirects:String(v.fetchLimits.maxRedirects),fetchAgent:v.fetchLimits.userAgent};}
 export function keylessProposal(d){
  if(!d)throw Error('Refresh Search settings first.');

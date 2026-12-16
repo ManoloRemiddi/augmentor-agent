@@ -126,6 +126,36 @@ threading.Thread(target=server.serve_forever,daemon=True).start()
 model={'providers':{'fixture':{'baseUrl':f'http://127.0.0.1:{server.server_port}/v1','api':'openai-completions','apiKey':'fixture-not-a-credential',
        'models':[{'id':'fixture','name':'Fixture','reasoning':False,'input':['text'],'contextWindow':32000,'maxTokens':2048}]}}}
 python("from pathlib import Path;import sys,os;os.umask(0o077);p=Path.home()/'.config/augmentor-pi/agent';p.mkdir(parents=True,exist_ok=True);(p/'models.json').write_text(sys.argv[1])",json.dumps(model))
+# Model an existing DSH selection separately from the active Pi session.
+# Use synthetic account details and an unserved loopback endpoint.
+baseline_version=json.loads((base/'artifacts.json').read_text())['version']
+dsh_files={}
+if baseline_version=='0.2.13':
+    python("""
+import json,os,sys
+from pathlib import Path
+os.umask(0o077)
+sys.path.insert(0,'/usr/lib/augmentor/apps/native')
+from augmentor_linux.preferences import Preferences
+prefs=Preferences()
+assert prefs.values['harness']=='dsh'
+# The old default didn't require an explicit harness field.
+prefs.path.parent.mkdir(parents=True,exist_ok=True)
+prefs.path.write_text(json.dumps({'theme':'light'}))
+config=Path.home()/'.config/augmentor/harnesses.json'
+config.parent.mkdir(mode=0o700,parents=True,exist_ok=True)
+assert not config.exists()
+config.write_text(json.dumps({'dsh':{'version':'0.2.13','endpoint':'http://127.0.0.1:1','home':str(Path.home()/'.dsh')}}))
+""")
+    for path in (HOME/'.config/augmentor-pi/appearance.json',HOME/'.config/augmentor/harnesses.json'):
+        dsh_files[path]=path.read_bytes()
+
+def check_dsh_files():
+    for path,original in dsh_files.items():
+        assert path.read_bytes()==original,'Existing DSH preferences changed'
+    if dsh_files:
+        python("import sys;sys.path.insert(0,'/usr/lib/augmentor/apps/native');from augmentor_linux.preferences import Preferences;assert Preferences().values['harness']=='dsh'")
+
 events=None
 try:
     assert call('host.describe')['version']==json.loads((base/'artifacts.json').read_text())['version']
@@ -147,6 +177,7 @@ try:
         python("import sys,os,signal;sys.path.insert(0,'/usr/lib/augmentor/apps/native');from augmentor_linux.prompt_client import PromptClient;p=PromptClient().call('host.describe');os.kill(p['pid'],signal.SIGTERM)")
         until(lambda:not (HOME/'.local/state/augmentor/prompts.sock').exists())
     install(current)
+    check_dsh_files()
     before=len(requests)
     assert call('host.describe')['version']==json.loads((current/'artifacts.json').read_text())['version']
     assert_history_preserved(events,journal)
@@ -181,6 +212,7 @@ try:
     assert_history_preserved(events,journal)
     prepare()
     install(base)
+    check_dsh_files()
     before=len(requests)
     assert call('host.describe')['version']==json.loads((base/'artifacts.json').read_text())['version']
     assert_history_preserved(events,journal)
@@ -224,6 +256,7 @@ host=json.loads(Path('/etc/chromium/native-messaging-hosts/com.augmentor.agent.j
     assert not (HOME/'.local/share/applications/com.augmentor.Agent.desktop').exists()
     assert (HOME/'.local/share/augmentor/prompts.sqlite3').is_file()
     install(current)
+    check_dsh_files()
     before=len(requests)
     assert call('host.describe')
     assert_history_preserved(events,journal)
@@ -232,7 +265,7 @@ host=json.loads(Path('/etc/chromium/native-messaging-hosts/com.augmentor.agent.j
     assert len(requests)==before,'Reinstallation replayed a model request'
     prepare()
     result={'baseline':json.loads((base/'artifacts.json').read_text())['version'],'candidate':json.loads((current/'artifacts.json').read_text())['version'],
-            'inUseUpgradeRefused':True,'activeTaskPreserved':True,'desktopRemovalPreservedActiveCompanion':True,
+            'existingDshSelectionPreserved':True if dsh_files else None,'inUseUpgradeRefused':True,'activeTaskPreserved':True,'desktopRemovalPreservedActiveCompanion':True,
             'interruptedConfigurationBlocksLaunch':True,'configureRecovery':True,'rollbackPreservedHistoryAndPrompts':True,
             'legacyIntegrationsMigratedWithAppPreserved':True,'ownedIntegrationsRemoved':True,'unrelatedFilesPreserved':True,'reinstallPreservedDataWithoutReplay':True,
             'customImprovementPreservedAcrossRollback':True}

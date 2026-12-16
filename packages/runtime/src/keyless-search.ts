@@ -1,4 +1,5 @@
 // Copyright © 2026 Manolo Remiddi · SPDX-License-Identifier: LicenseRef-Augmentor-MIT-Resale-1.0
+import {RELEASE} from '../../contracts/src/release.js';
 import {Type} from 'typebox';
 import type {ExtensionAPI,ToolDefinition} from '@earendil-works/pi-coding-agent';
 import {searchBing,searchDdgHtml,searchDdgLite,searchSearxng} from '../vendor/keyless-search/engines.js';
@@ -18,7 +19,7 @@ export function checkedKeylessConfig(input:unknown):KeylessConfig {
  for(const field of ['searxngInstances','blockedDomains'] as const)if(v[field]!==undefined&&(!Array.isArray(v[field])||v[field]!.length>100||v[field]!.some(value=>typeof value!=='string'||value.length>2048)))throw Error('Invalid keyless search configuration.');
  const f=v.fetchLimits as Partial<HttpFetchLimits>|undefined;if(f!==undefined&&(!f||typeof f!=='object'||Array.isArray(f)||Object.keys(f).some(name=>!['maxResponseBytes','maxBodyChars','timeoutMs','maxRedirects','userAgent'].includes(name))))throw Error('Invalid keyless fetch limits.');
  for(const [field,min,max] of [['maxResponseBytes',1,10000000],['maxBodyChars',1,1000000],['timeoutMs',100,30000],['maxRedirects',0,10]] as const)if(f?.[field]!==undefined&&(!Number.isSafeInteger(f[field])||f[field]!<min||f[field]!>max))throw Error('Invalid keyless fetch limits.');if(f?.userAgent!==undefined&&(typeof f.userAgent!=='string'||f.userAgent.length>256||/[\r\n\0]/.test(f.userAgent)))throw Error('Invalid keyless fetch limits.');
- const fetchLimits={maxResponseBytes:5000000,maxBodyChars:100000,timeoutMs:30000,maxRedirects:5,userAgent:'Augmentor-Harness/0.2.13',...f};
+ const fetchLimits={maxResponseBytes:5000000,maxBodyChars:100000,timeoutMs:30000,maxRedirects:5,userAgent:`Augmentor-Harness/${RELEASE.version}`,...f};
  const instances=(v.searxngInstances??[]).map(value=>{const u=parseFetchUrl(value);if(u.search||u.hash||isNonPublicIpLiteral(u.hostname))throw Error('Choose a public SearXNG base URL.');return u.href.replace(/\/+$/,'');});
  return {engineOrder:[...(v.engineOrder??['bing','ddg-html','ddg-lite','tavily'])],maxResults:v.maxResults??10,region:v.region??'wt-wt',lang:v.lang??'en',timeoutMs:v.timeoutMs??8000,searxngInstances:instances,blockedDomains:normalizeDomainList(v.blockedDomains??[]),enableFetch:v.enableFetch!==false,fetchLimits};
 }

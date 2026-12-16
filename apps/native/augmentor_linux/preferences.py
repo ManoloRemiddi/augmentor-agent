@@ -5,9 +5,33 @@ import re
 import os
 from pathlib import Path
 import tempfile
+import stat
 
 DEFAULTS = {'expand_thinking': True, 'ui_scale': 100, 'resonant_voice': True, 'voice_mode': 'manual', 'voice_pause_ms': 800, 'theme': 'dark', 'hue': 190, 'brightness': 0, 'accent_hue': 160,
             'accent_brightness': 0, 'saturation': 48, 'opacity': 85, 'animation': True, 'effect': 'plasma', 'background': 'none', 'background_image': '', 'skin_name': 'Custom', 'custom_skins': [], 'flares': True, 'pinned': True, 'placement': {}, 'harness':'ah','format_colours':{}}
+
+
+def legacy_dsh_configured():
+    """Recognize a saved connection from before Desktop defaulted to AH."""
+    if os.environ.get('AUGMENTOR_AH_CONNECTION'):
+        return False
+    from . import platform_runtime  # Registers the packaged services path.
+    from dsh.setup import configuration, endpoint
+    from platform_adapters.private_files import read_json
+    try:
+        path = configuration()
+        if not path.is_absolute() or not stat.S_ISREG(path.lstat().st_mode) or path.resolve() != path:
+            return False
+        record = read_json(path)
+        dsh = record.get('dsh') if isinstance(record,dict) else None
+        if not isinstance(dsh,dict) or not re.fullmatch(r'0[.]2[.](?:[0-9]|1[0-3])',str(dsh.get('version'))):
+            return False
+        home = dsh.get('home')
+        url = dsh.get('endpoint')
+        return (isinstance(home,str) and Path(home).is_absolute() and
+                isinstance(url,str) and bool(endpoint(url)))
+    except (OSError,ValueError,RuntimeError,RecursionError):
+        return False
 
 
 class Preferences:
@@ -20,14 +44,19 @@ class Preferences:
         from copy import deepcopy
         self.values = deepcopy(DEFAULTS)
         if persistent:
+            selected = False
             try:
                 data = json.loads((base_path if fresh_secondary else self.path).read_text())
+                if not isinstance(data,dict):raise ValueError('Invalid appearance settings')
+                selected = data.get('harness') in ('ah','pi','dsh','codex','opencode')
                 for key, default in DEFAULTS.items():
                     value = data.get(key, default)
                     if type(value) is type(default):
                         self.values[key] = value
             except (OSError, ValueError, TypeError):
                 pass
+            if not selected and legacy_dsh_configured():
+                self.values['harness']='dsh'
         if fresh_secondary:
             self.values["placement"] = {}
         from .ui_scale import normalize
