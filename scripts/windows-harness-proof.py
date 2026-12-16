@@ -45,7 +45,7 @@ def exercise(base):
             info = desktop.call('host.describe')
             output = browser.communicate(timeout=110)[0]
             assert browser.returncode == 0 and int(output.strip()) == info['pid']
-        assert desktop.workspace().is_relative_to(base)
+        assert desktop.workspace() == base.resolve(strict=True)/'data/augmentor-harness/workspace'
         print('Same verified owner',cycle+1,round(time.monotonic()-start,2),flush=True)
         recorded=[]
         def checkpoint(stage,participant):
@@ -85,7 +85,7 @@ def exercise(base):
 if __name__ == '__main__':
     if sys.platform != 'win32' or Path(sys.executable).resolve() != ROOT/'python/python.exe':
         raise SystemExit('Run with the staged Windows interpreter.')
-    temporary = Path(tempfile.mkdtemp(prefix='aug-ah-proof-'))
+    temporary = Path(tempfile.mkdtemp(prefix='aug-ah-proof-')).resolve(strict=True)
     print('Disposable fixture',temporary.name,flush=True)
     exercise(temporary/'private')
     import shutil
