@@ -84,13 +84,15 @@ jobs:
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           & outputs/payload/python/python.exe -I -Xutf8 -B scripts/stage-windows-application.py --root outputs/payload --arch ${{ matrix.arch }} --public-preview
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
-      - name: Check packaged Pi privacy on fresh and cold startup
+      - name: Check packaged Pi privacy and isolated memory activity
         env:
           AUGMENTOR_EPHEMERAL_WINDOWS_RUNNER: '1'
         run: |
           $env:AUGMENTOR_PI_TEST_ROOT = "$PWD/outputs/payload"
           $env:AUGMENTOR_PYTHON = "$PWD/outputs/payload/python/python.exe"
           & outputs/payload/node/node.exe --test tests/pi-privacy.test.mjs
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          & outputs/payload/node/node.exe --test tests/windows-memory-activity.test.mjs
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
       - name: Exercise default Windows profile on a disposable hosted runner
         run: |
