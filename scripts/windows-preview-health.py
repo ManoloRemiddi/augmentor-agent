@@ -3,6 +3,7 @@
 """Render the sealed public payload on a disposable native build runner."""
 import argparse
 import json
+import os
 from pathlib import Path
 import sys
 
@@ -28,7 +29,13 @@ def main():
     base = private_directory(local_app_data()/'Augmentor')
     private_directory(base/'run')
     verify_payload(payload, metadata)
+    # The hosted harness already created a protected desktop cache.
+    cache = base/'cache/qmlcache'
+    if os.path.lexists(cache):
+        raise RuntimeError('Preview health proof needs a clean desktop QML cache path.')
     report = verify_local_health(payload, metadata, timeout=60)
+    if os.path.lexists(cache):
+        raise RuntimeError('Health probe wrote to the desktop QML cache before first launch.')
     verify_payload(payload, metadata)
     args.out.parent.mkdir(parents=True, exist_ok=True)
     args.out.write_text(json.dumps(report, indent=2)+'\n', encoding='utf-8')

@@ -56,6 +56,10 @@ def main():
         launcher.load_launcher().configure(windows_paths=environment)
         os.environ['QT_QPA_PLATFORM'] = 'windows'
         os.environ['QSG_RHI_PREFER_SOFTWARE_RENDERER'] = '1'
+        # On Windows Qt ignores XDG_CACHE_HOME for compiled QML. Letting it
+        # create the real cache first gives it an inherited ACL and prevents
+        # the ordinary desktop from opening its protected profile.
+        os.environ['QML_DISK_CACHE_PATH'] = str(private_directory(profile/'cache/qmlcache'))
         launcher.configure_qt()
         identified = launcher.preflight()
         if identified != release: raise RuntimeError('The observed payload metadata changed.')
