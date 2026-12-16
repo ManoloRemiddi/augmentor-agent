@@ -31,12 +31,19 @@ if len(sys.argv) == 4 and sys.argv[3] == '--prepare':
     from windows_supervisor import ensure_companion
     from platform_adapters.transport import LocalSocket
     private_directory(shared)
+    started = time.monotonic()
+    def elapsed():
+        return round((time.monotonic() - started) * 1000)
     ensure_companion('memory', root=ROOT)
+    timing = {'startReturnedMs': elapsed(), 'missingPipe': 0}
+    milestones = {'lockMs': shared/'dual-memory.lock',
+                  'databaseMs': PRIVATE/'shared-data/dual-memory.sqlite3'}
     deadline = time.monotonic() + 10
     while True:
         try:
             with LocalSocket() as peer:
                 peer.settimeout(5); peer.connect(str(shared / 'dual-memory.sock'))
+                timing['connectedMs'] = elapsed()
                 peer.sendall(json.dumps({'protocol': 'augmentor-prompts/1', 'id': 'private-fixture-ready',
                     'method': 'memory.dual.describe', 'params': {}}).encode() + b'\n')
                 with peer.makefile('rb') as stream:
@@ -48,7 +55,14 @@ if len(sys.argv) == 4 and sys.argv[3] == '--prepare':
                 raise ValueError('The private memory companion refused readiness.')
             break
         except FileNotFoundError:
+            if 'connectedMs' in timing:
+                raise
+            timing['missingPipe'] += 1
+            for key, path in milestones.items():
+                if key not in timing and path.is_file():
+                    timing[key] = elapsed()
             if time.monotonic() >= deadline:
+                print('Memory readiness ms:', timing, 'elapsed:', elapsed(), file=sys.stderr)
                 # The companion is detached. Report only the synthetic hosted
                 # fixture's exception type and source locations, never its data.
                 if os.getenv('GITHUB_ACTIONS') == 'true' and os.getenv('RUNNER_ENVIRONMENT') == 'github-hosted':
@@ -65,7 +79,7 @@ if len(sys.argv) == 4 and sys.argv[3] == '--prepare':
                                 print('Fixture memory:', *(frame or error).groups(), file=sys.stderr)
                 raise
             time.sleep(.02)  # Read-only discovery only; the start is never resent.
-    print(json.dumps({'privateMemoryPrepared': True}))
+    print(json.dumps({'privateMemoryPrepared': True, 'readyMs': elapsed(), **timing}))
     raise SystemExit(0)
 # Validate physical identity above while retaining the exact endpoint spelling:
 # resolving a Windows 8.3 TEMP path would change the logical pipe-name hash.

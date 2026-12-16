@@ -42,14 +42,21 @@ test('offline import cold-opens labelled Pi context and completed GUI tools with
  if(process.platform==='win32'){
   // Native SDK journals inherit their private session directory ACL.
   const check=`
-import sys,win32security as sec,ntsecuritycon as nt
+import sys,win32api,win32con,win32security as sec,ntsecuritycon as nt
 from pathlib import Path
 sys.path.insert(0,str(Path(sys.argv[1])/'services'))
 from platform_adapters.windows_identity import require_private_directory,sid_string,reject_reparse_ancestors
 file=reject_reparse_ancestors(Path(sys.argv[2]))
 require_private_directory(file.parent)
 sd=sec.GetFileSecurity(str(file),sec.OWNER_SECURITY_INFORMATION|sec.DACL_SECURITY_INFORMATION)
-assert sec.ConvertSidToStringSid(sd.GetSecurityDescriptorOwner())==sid_string()
+token=sec.OpenProcessToken(win32api.GetCurrentProcess(),win32con.TOKEN_QUERY)
+try:
+    expected=sec.ConvertSidToStringSid(sec.GetTokenInformation(token,sec.TokenOwner))
+    elevated=sec.GetTokenInformation(token,sec.TokenElevation)
+finally:
+    token.Close()
+assert expected==sid_string() or elevated and expected=='S-1-5-32-544'
+assert sec.ConvertSidToStringSid(sd.GetSecurityDescriptorOwner())==expected
 acl=sd.GetSecurityDescriptorDacl()
 assert acl is not None
 user=False
