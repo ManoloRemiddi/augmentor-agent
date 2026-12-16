@@ -111,17 +111,18 @@ test('Pi Stop overtakes delayed HTTP text and retires its queued completion', as
   assert.equal(f.peer.received.at(-1).type, 'cancel');
 });
 
+// The peer marks itself closed before the disconnect acknowledgement reaches Pi.
 test('Pi rejects oversized final text before forwarding its body', async t => {
   const f = await fixture(t); await f.connect(); f.voice.admit('chat', 'request', 'turn');
   f.voice.observe('chat', start(), 'turn'); f.voice.observe('chat', end('x'.repeat(262145)), 'turn');
-  await until(() => f.peer.connections[0].closed);
+  await until(() => f.peer.connections[0].closed); await f.voice.flush();
   assert.equal(f.voice.active, false); assert(!f.peer.received.some(row => row.type === 'text'));
 });
 
 test('Pi refuses a successful turn receipt while its public message has no final event', async t => {
   const f = await fixture(t); await f.connect(); f.voice.admit('chat', 'request', 'turn');
   f.voice.observe('chat', start(), 'turn'); f.voice.observe('chat', delta('Unsettled public text.'), 'turn');
-  f.voice.finish('chat', 'turn', true); await until(() => f.peer.connections[0].closed);
+  f.voice.finish('chat', 'turn', true); await until(() => f.peer.connections[0].closed); await f.voice.flush();
   assert.equal(f.voice.active, false); assert(!f.peer.received.some(row => row.type === 'turn-complete'));
   assert.deepEqual(f.peer.spoken, []);
 });
@@ -132,7 +133,7 @@ test('Pi bounds the number of text streams in one admitted turn', async t => {
     f.voice.observe('chat', start(), 'turn'); f.voice.observe('chat', end(''), 'turn');
     await f.voice.flush();
   }
-  await until(() => f.peer.connections[0].closed); assert.equal(f.voice.active, false);
+  await until(() => f.peer.connections[0].closed); await f.voice.flush(); assert.equal(f.voice.active, false);
   assert.equal(f.warnings.length, 1); assert.deepEqual(f.peer.spoken, []);
 });
 
