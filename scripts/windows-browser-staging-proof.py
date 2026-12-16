@@ -38,12 +38,17 @@ def main(root):
         profile = home/'profiles/web'
         profile.mkdir(parents=True)
         os.environ['AUGMENTOR_SHARED_CONFIG'] = str(home/'config')
+        cli = root/'dsh/node_modules/@deepseek-ai/dsh/lib/bin.js'
+        family = setup.cli_family(cli)
+        modules, packages = setup.modules_directory(cli)
+        assert modules == root/'dsh/node_modules'
         for operation in ('install', 'reinstall'):
             manager = setup.Setup()
             manager.pending = dict(token='fixture', expires=time.monotonic()+60, home=directory,
                                    endpoint='fixture', configurationHash=None,
                                    patchHash=setup.digest(profile/'cordis.patch.yml'),
-                                   existingPromptPlugin=None, modules=str(root/'dsh/node_modules'))
+                                   existingPromptPlugin=None, cli=str(cli), dshVersion=family,
+                                   modules=str(modules), packages=packages)
             with patch.object(setup, 'remote_client', return_value=IdleHost()):
                 result = manager.install('fixture')
             plugin = profile/'augmentor-product/browser'
