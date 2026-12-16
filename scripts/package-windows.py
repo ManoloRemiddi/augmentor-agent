@@ -29,8 +29,9 @@ def candidate(root, arch, *, public_preview=False):
     root = Path(root)
     release = json.loads((root/'release.json').read_text(encoding='utf-8'))
     if public_preview:
-        profile = json.loads((ROOT/'release/windows/public-preview.json').read_text(encoding='utf-8'))
-        if any(release.get(key) != value for key, value in profile.items()):
+        profile = json.loads((ROOT/'release/windows/public-preview-0.2.14.json').read_text(encoding='utf-8'))
+        if (release.get('version') != profile['previewVersion'] or release.get('spokenReplies') is not False
+                or any(release.get(key) != value for key, value in profile.items())):
             raise ValueError('Public preview must retain its exact published limitations.')
     if (release.get('customerDistribution') is not public_preview or
             release.get('qualificationStatus') != ('public-preview' if public_preview else 'development-candidate') or

@@ -2,6 +2,11 @@
 name: Windows public preview build
 on:
   workflow_dispatch:
+    inputs:
+      upload:
+        description: Retain unsigned installers after qualification
+        type: boolean
+        default: false
   pull_request:
     paths:
       - 'docs/WINDOWS-PREVIEW.md'
@@ -15,12 +20,12 @@ on:
       - 'scripts/stage-windows-application.py'
       - 'scripts/package-windows.py'
       - 'scripts/windows-application.iss'
-      - 'release/windows/public-preview.json'
+      - 'release/windows/public-preview-0.2.14.json'
   push:
     branches: [feat/windows]
     paths:
       - '.github/workflows/windows-preview.yml'
-      - 'release/windows/public-preview.json'
+      - 'release/windows/public-preview-0.2.14.json'
       - 'scripts/windows-preview-health.py'
       - 'scripts/stage-windows-application.py'
       - 'scripts/package-windows.py'
@@ -79,6 +84,10 @@ jobs:
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           & outputs/payload/python/python.exe -I -Xutf8 -B scripts/stage-windows-application.py --root outputs/payload --arch ${{ matrix.arch }} --public-preview
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
+      - name: Exercise default Windows profile on a disposable hosted runner
+        run: |
+          & outputs/payload/python/python.exe -I -Xutf8 -B outputs/payload/scripts/windows-harness-proof.py --hosted-preview
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
       - name: Verify complete sealed files and native public launcher rendering
         run: |
           & outputs/payload/python/python.exe -I -Xutf8 -B scripts/windows-preview-health.py --root outputs/payload --out outputs/package/health.json
@@ -99,6 +108,7 @@ jobs:
             "$hash  $($_.Name)" | Out-File outputs/package/SHA256SUMS -Encoding ascii
           }
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: github.event_name == 'workflow_dispatch' && inputs.upload
         with:
           name: windows-public-preview-${{ matrix.arch }}
           path: outputs/package/**

@@ -47,14 +47,27 @@ class PackageTests(unittest.TestCase):
 
     def test_public_preview_requires_opt_in_and_exact_limitations(self):
         from lifecycle.payload_integrity import seal_payload
-        profile=json.loads((ROOT/'release/windows/public-preview.json').read_text())
+        profile=json.loads((ROOT/'release/windows/public-preview-0.2.14.json').read_text())
         (self.root/'payload-integrity.json').unlink();self.release.pop('payloadSHA256')
+        self.release.update(version=profile['previewVersion'],spokenReplies=False)
         self.release.update(profile);self.write_release();self.release=seal_payload(self.root)
         with self.assertRaises(ValueError):package.candidate(self.root,'arm64')
         self.assertEqual(package.candidate(self.root,'arm64',public_preview=True),self.release)
         self.release['automaticUpdates']=True;self.write_release()
         with self.assertRaisesRegex(ValueError,'limitations'):
             package.candidate(self.root,'arm64',public_preview=True)
+
+    def test_public_harness_profile_is_versioned_and_explicit(self):
+        from platform_adapters.windows_harness import supervised_release
+        release=json.loads((ROOT/'release/product.json').read_text())
+        release.update(json.loads((ROOT/'release/windows/public-preview-0.2.14.json').read_text()))
+        self.assertTrue(supervised_release(release))
+        for key,value in dict(version='0.2.13',previewVersion=None,spokenReplies=True,
+                              supportedHarness='dsh',qualificationStatus='development-candidate',
+                              customerDistribution=False,windowsHarness=None,schema=None).items():
+            with self.subTest(key=key):
+                self.assertFalse(supervised_release({**release,key:value}))
+        self.assertFalse(supervised_release(json.loads((ROOT/'release/windows/public-preview.json').read_text())))
 
     def test_missing_harness_surface_refuses_before_build(self):
         for name in ('apps/harness/index.html','dist/harness-web/dsh-gui.js','scripts/ah-connection.py'):

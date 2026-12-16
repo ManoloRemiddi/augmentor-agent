@@ -110,9 +110,14 @@ to the person who provided this preview.
 
 ## For maintainers
 
+The published preview 3 uses `release/windows/public-preview.json`. The 0.2.14
+candidate uses Pi for new profiles and preserves existing DSH selections.
+It accepts Handy dictation and replies in text. Installer uploads require an
+explicit manual run with upload enabled after qualification.
+
 Build from one committed shared revision with **Windows public preview build**.
 Both architectures use hash-locked private runtimes and the explicit profile in
-`release/windows/public-preview.json`. Staging compiles launchers without development
+`release/windows/public-preview-0.2.14.json`. Staging compiles launchers without development
 qualification switches, seals all files, and the build verifies native public
 launcher rendering and the complete inventory before packaging. Inno compiles
 normal per-user Known Folder paths and refuses disposable qualification locations

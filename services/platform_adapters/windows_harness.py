@@ -1,5 +1,5 @@
 # Copyright © 2026 Manolo Remiddi · SPDX-License-Identifier: LicenseRef-Augmentor-MIT-Resale-1.0
-"""Fixed per-user Harness paths for the Windows qualification package."""
+"""Fixed per-user Harness paths for the Windows package."""
 import json
 import os
 from pathlib import Path
@@ -11,11 +11,22 @@ from .paths import private_directory
 from .private_files import require_directory
 
 
+def supervised_release(release):
+    if release.get('windowsHarness') != 'supervisor/1':
+        return False
+    if release.get('qualificationStatus') == 'development-candidate':
+        return release.get('customerDistribution') is False
+    return (release.get('schema') == 'augmentor-windows-preview/1'
+            and release.get('qualificationStatus') == 'public-preview'
+            and release.get('customerDistribution') is True
+            and release.get('supportedHarness') == 'ah'
+            and release.get('version') == release.get('previewVersion') == '0.2.14'
+            and release.get('spokenReplies') is False)
+
+
 def installed_profile(root):
     release = json.loads((root/'release.json').read_text(encoding='utf-8'))
-    if (sys.platform != 'win32' or release.get('windowsHarness') != 'supervisor/1'
-            or release.get('qualificationStatus') != 'development-candidate'
-            or release.get('customerDistribution') is not False
+    if (sys.platform != 'win32' or not supervised_release(release)
             or release.get('target') not in ('windows-x64','windows-arm64')):
         raise ValueError('This installation has no registered Windows Harness.')
     for file in ('node/node.exe','python/python.exe','dist/runtime/src/main.js',

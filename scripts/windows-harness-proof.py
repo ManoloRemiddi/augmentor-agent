@@ -26,8 +26,25 @@ def exercise(base):
     import windows_supervisor as supervisor
     launch = runpy.run_path(str(ROOT/'scripts/launch-windows.py'))
     release = json.loads((ROOT/'release.json').read_text(encoding='utf-8'))
-    paths = launch['configure_qualification'](base,release)
-    launch['load_launcher']().configure(windows_paths=paths)
+    if base is None:
+        from platform_adapters.windows_identity import local_app_data
+        from platform_adapters.windows_harness import supervised_release
+        base = local_app_data()/'Augmentor'
+        if (os.getenv('GITHUB_ACTIONS') != 'true' or os.getenv('RUNNER_ENVIRONMENT') != 'github-hosted'
+                or os.path.lexists(base) or release.get('customerDistribution') is not True
+                or not supervised_release(release)):
+            raise ValueError('Public proof requires a clean hosted runner and an explicit preview.')
+        try:
+            launch['configure_qualification'](base,release)
+        except ValueError:
+            pass
+        else:
+            raise AssertionError('Public preview accepted development paths.')
+        launch['load_launcher']().configure(windows_paths=None)
+        paths = os.environ
+    else:
+        paths = launch['configure_qualification'](base,release)
+        launch['load_launcher']().configure(windows_paths=paths)
     runtime = Path(paths['XDG_RUNTIME_DIR'])
     from platform_adapters.private_files import atomic_json
     from platform_adapters.paths import private_directory
@@ -85,6 +102,9 @@ def exercise(base):
 if __name__ == '__main__':
     if sys.platform != 'win32' or Path(sys.executable).resolve() != ROOT/'python/python.exe':
         raise SystemExit('Run with the staged Windows interpreter.')
+    if sys.argv[1:] == ['--hosted-preview']:
+        exercise(None)
+        sys.exit(0)
     temporary = Path(tempfile.mkdtemp(prefix='aug-ah-proof-')).resolve(strict=True)
     print('Disposable fixture',temporary.name,flush=True)
     exercise(temporary/'private')
