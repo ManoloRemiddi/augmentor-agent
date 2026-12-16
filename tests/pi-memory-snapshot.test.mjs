@@ -18,6 +18,9 @@ const artifact=resolve(process.env.AUGMENTOR_PI_TEST_ROOT||'.');
 const {piMemoryContext,managedPiMemory}=await import(pathToFileURL(join(artifact,'dist/memory/src/pi.js')));
 const snapshotType='augmentor.memory-context.v1';
 test('actual Pi native branches restore their bounded managed memory with tool context, no recall or replay',{timeout:30000},async t=>{
+ // The real runtime initializes its private record worker once per owner.
+ const {startOwnerRecords}=await import(pathToFileURL(join(artifact,'dist/platform/src/private-records.js')));
+ startOwnerRecords();
  const root=process.platform==='win32'?privateDir(join(tmpdir(),'augmentor-pi-memory-snapshot-'+crypto.randomUUID())):mkdtempSync(join(tmpdir(),'augmentor-pi-memory-snapshot-')),cwd=join(root,'workspace'),agentDir=join(root,'agent'),native=join(root,'native');for(const dir of [cwd,agentDir,native])mkdirSync(dir);
  t.after(()=>rmSync(root,{recursive:true,force:true}));
  const old='HISTORICAL_SQLITE_MEMORY · café 日本語 🙂',newer='NEWER_POSTGRESQL_MEMORY',hidden='ORIGINAL_HIDDEN_TOOL_RECEIPT',received=[],recalls=[],contributions=[];let memoryValue=old,inputMode='voice',toolCalls=0,override=false;

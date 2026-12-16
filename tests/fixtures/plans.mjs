@@ -149,6 +149,12 @@ export async function planFixture(t,{policy='danger-full-access',goalMode,jobMod
   const socket=localConnect(join(state,'runtime.sock'));await once(socket,'connect');owner=new PiConnection(socket,frame=>frames.push(frame));connections.push(owner);await call('host.hello',{protocol:'augmentor-pi/1'});
  }
  async function stop(){owner?.close();if(child?.exitCode===null&&child.signalCode===null){const ended=once(child,'exit');child.kill('SIGTERM');await ended;}}
+ async function shutdown(){
+  const ended=once(child,'exit');
+  assert.equal((await call('host.shutdown')).accepted,true);
+  owner.close();
+  assert.deepEqual(await ended,[0,null]);
+ }
  async function crash(){owner?.close();if(child?.exitCode===null&&child.signalCode===null){const ended=once(child,'exit');child.kill('SIGKILL');await ended;}}
  t.after(async()=>{for(const connection of connections)connection.close();for(const process of children)if(process.exitCode===null&&process.signalCode===null){const ended=once(process,'exit');process.kill('SIGTERM');await ended;}model.closeAllConnections();await new Promise(done=>model.close(done));await desktop?.close();
   if(process.platform==='win32'){
@@ -168,5 +174,5 @@ export async function planFixture(t,{policy='danger-full-access',goalMode,jobMod
  async function prompt(sid,op,{wait=true}={}){const result=await call('session.prompt',{sessionId:sid,requestId:crypto.randomUUID(),content:[{type:'text',text:JSON.stringify(op)}]});if(wait)await settled(sid);return result;}
  async function native(sid){const meta=JSON.parse(await readFile(join(state,'sessions',sid+'.meta.json'),'utf8'));return {file:meta.file,bytes:await readFile(meta.file)};}
  const link=()=>readFile(join(state,'harness.json'),'utf8').then(JSON.parse);
- return {root,env,workspace,state,config,selection,requests,frames,desktop,call,prompt,settled,native,link,stop,crash,start,errors:()=>errors};
+ return {root,env,workspace,state,config,selection,requests,frames,desktop,call,prompt,settled,native,link,stop,shutdown,crash,start,errors:()=>errors};
 }

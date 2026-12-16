@@ -236,8 +236,17 @@ test('goal and delegated work stay outside the root human speech lease', {timeou
   assert.equal(jobs.peer.spoken.length, 1); assert(!JSON.stringify(jobs.peer.received).includes('CHILD_MUST_NOT_SPEAK'));
 });
 
-test('actual Host shutdown disconnects its active lease and a cold owner never reopens it automatically', {timeout: 25000}, async t => {
-  const f = await fixture(t); await f.create(); await f.connect(); await f.stop();
+// Windows force-terminates a process on child.kill('SIGTERM'). Only the
+// application shutdown request can exercise graceful Windows teardown.
+for (const mode of process.platform === 'win32' ? ['request'] : ['request', 'SIGTERM'])
+test('Host shutdown via '+mode+' disconnects speech without reopening it on cold start', {timeout: 25000}, async t => {
+  const f = await fixture(t); await f.create(); await f.connect();
+  if (mode === 'request') {
+    await assert.rejects(f.call('host.shutdown'), /Close voice/);
+    assert.equal(f.peer.connections[0].closed, false);
+    await f.call('voice.close', {sessionId: 'voice-root'});
+    await f.shutdown();
+  } else await f.stop();
   await until(() => f.peer.connections[0].closed, 'speech shutdown'); assert.equal(f.peer.received.at(-1).type, 'disconnect');
   await f.start(); assert.equal((await f.call('host.describe')).activeVoiceBridges, 0); assert.equal(f.requests.length, 0);
   assert.equal(f.ticketCalls(), 1); assert.deepEqual(f.peer.spoken, []);
