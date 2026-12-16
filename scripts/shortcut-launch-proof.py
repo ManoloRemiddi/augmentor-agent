@@ -37,7 +37,8 @@ def until(check):
     end=time.monotonic()+20
     while time.monotonic()<end:
         app.processEvents()
-        if check():return
+        result=check()
+        if result:return result
         QTest.qWait(30)
     raise AssertionError('Installed shortcut did not change the expected window state')
 def press():
@@ -77,11 +78,17 @@ try:
     daemon=subprocess.Popen(['/usr/lib/x86_64-linux-gnu/libexec/kglobalacceld'],stdin=subprocess.DEVNULL)
     until(shortcuts_ready)
     # Do not re-register: the desktop files and KDE settings must restore it.
-    press();until(lambda:not windows())
-    press();until(lambda:windows()==[wid] and len(windows('^Connect DSH'))==1)
+    press();until(lambda:not windows() and not windows('^Connect DSH'))
+    # KWin can remap the dialog while restoring its parent. Keep the actual
+    # dialog ID from the stable observation instead of querying it again.
+    def restored():
+        dialogs=windows('^Connect DSH')
+        if len(dialogs)!=1 or windows()!=[wid]:return None
+        QTest.qWait(100)
+        if windows()==[wid] and windows('^Connect DSH')==dialogs:return dialogs[0]
+    press();setup=until(restored)
     # Close the first-run dialog using real input, then exercise the shipped
     # maintenance command. It must remove both live and persisted shortcuts.
-    setup=windows('^Connect DSH')[0]
     subprocess.run(['xdotool','windowactivate','--sync',setup,'key','Escape'],check=True)
     until(lambda:not windows('^Connect DSH'))
     prepared=json.loads(subprocess.check_output(['augmentor-maintenance','prepare','--remove'],text=True))
