@@ -5,6 +5,9 @@ import {memoryContext} from './context.js';
 export {memoryContext} from './context.js';
 export type MemoryEvent={id:string;role:'user'|'assistant';mode:'voice'|'text';content:string;status?:'complete'|'interrupted'|'error';live?:boolean};
 
+class WriteFailure extends Error{}
+function diagnostic(error:unknown){return error instanceof WriteFailure?error.message:'';}
+
 // One owner per harness session. Writes are serialized, deduplicated by durable
 // transcript IDs, and have no authority to replay model/tool actions.
 export class DualMemoryClient{
@@ -19,11 +22,28 @@ export class DualMemoryClient{
   private phase:'foreground'|'tools'|'stop'='stop';
   constructor(readonly session:string,readonly cwd:string,readonly call:typeof promptCall=promptCall,readonly warn:(message:string)=>void=()=>{}){}
   private async bind(signal?:AbortSignal){if(!this.bound){await this.call('memory.dual.bind',{session:this.session,cwd:this.cwd},undefined,signal);this.bound=true;}}
-  private async rpc(action:string,p:Record<string,unknown>={},signal?:AbortSignal){signal?.throwIfAborted();await this.bind(signal);signal?.throwIfAborted();return this.call('memory.dual.'+action,{session:this.session,...p},undefined,signal);}
+  private async rpc(action:string,p:Record<string,unknown>={},signal?:AbortSignal){
+    const started=performance.now();
+    let ready:number|undefined;
+    try{
+      signal?.throwIfAborted();await this.bind(signal);signal?.throwIfAborted();
+      ready=performance.now();
+      return await this.call('memory.dual.'+action,{session:this.session,...p},undefined,signal);
+    }catch(error){
+      if(action!=='activity'&&action!=='append')throw error;
+      // Only fixed categories and timings may cross into the local warning.
+      const code=(error as NodeJS.ErrnoException|null)?.code;
+      const reason=signal?.aborted?'deadline':
+        code==='ENOENT'||code==='ECONNREFUSED'||code==='EIO'||code==='EACCES'?code:'other';
+      const elapsed=Math.round(performance.now()-started);
+      const phase=ready===undefined?'bind':action+' after '+Math.round(ready-started)+'ms bind';
+      throw new WriteFailure(' ['+phase+', '+reason+', '+elapsed+'ms total]');
+    }
+  }
   activity(phase:'foreground'|'tools'|'stop'){
     if(this.phase==='stop'&&phase!=='stop')this.owner=randomUUID();
     this.phase=phase;clearInterval(this.activityTimer);
-    const send=()=>{const current=this.phase,owner=this.owner;this.activityWrites=this.activityWrites.then(()=>this.rpc('activity',{owner,phase:current},AbortSignal.timeout(1000))).catch(()=>{this.warn('Memory processing lease unavailable; capture continues.');});return this.activityWrites;};
+    const send=()=>{const current=this.phase,owner=this.owner;this.activityWrites=this.activityWrites.then(()=>this.rpc('activity',{owner,phase:current},AbortSignal.timeout(1000))).catch(error=>{this.warn('Memory processing lease unavailable; capture continues.'+diagnostic(error));});return this.activityWrites;};
     if(phase!=='stop'&&!this.closed){this.activityTimer=setInterval(()=>{void send();},2000);this.activityTimer.unref?.();}
     return send();
   }
@@ -42,8 +62,8 @@ export class DualMemoryClient{
     });
     this.pending.push(...pieces);
     const admission=this.activityWrites;
-    this.writes=this.writes.then(async()=>{await admission;while(this.pending.length){const batch=this.pending.slice(0,50);await this.rpc('append',{events:batch},AbortSignal.timeout(5000));this.pending.splice(0,batch.length);}}).catch(()=>{
-      this.warn('Automatic memory capture is unavailable; the harness transcript remains intact.');
+    this.writes=this.writes.then(async()=>{await admission;while(this.pending.length){const batch=this.pending.slice(0,50);await this.rpc('append',{events:batch},AbortSignal.timeout(5000));this.pending.splice(0,batch.length);}}).catch(error=>{
+      this.warn('Automatic memory capture is unavailable; the harness transcript remains intact.'+diagnostic(error));
       if(!this.closed){clearTimeout(this.captureTimer);this.captureTimer=setTimeout(()=>{void this.append([]);},5000);this.captureTimer.unref?.();}
     });
     return this.writes;

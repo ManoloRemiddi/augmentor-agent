@@ -44,3 +44,20 @@ test('a healthy restarted companion can precede the existing capture retry bindi
  assert.deepEqual([...records.values()].map(row=>row.content),['Independent human transcript','Independent assistant transcript']);
  assert(calls.every(method=>['memory.dual.bind','memory.dual.append','memory.dual.export'].includes(method)),'Capture recovery never requests inference or model/tool replay');
 });
+test('write warnings separate binding from request failure without revealing payload or peer errors',async()=>{
+ const warnings=[];let bound=false;
+ const peer=async method=>{
+   if(bound&&method==='memory.dual.bind')return {};
+   throw Object.assign(Error('sensitive peer message'),{code:bound?'sensitive code':'EIO'});
+ };
+ const memory=new DualMemoryClient('sensitive session','sensitive path',peer,message=>warnings.push(message));
+ await memory.activity('stop');
+ bound=true;
+ await memory.append([{id:'event',role:'user',mode:'text',content:'sensitive prompt'}]);
+ memory.close();await memory.flush();
+ assert.equal(warnings.length,3);
+ assert.match(warnings[0],/\[bind, EIO, \d+ms total\]$/);
+ assert.match(warnings[1],/\[append after \d+ms bind, other, \d+ms total\]$/);
+ assert.match(warnings[2],/\[activity after \d+ms bind, other, \d+ms total\]$/);
+ assert.doesNotMatch(warnings.join(' '),/sensitive/);
+});
