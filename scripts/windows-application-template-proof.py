@@ -30,7 +30,11 @@ def prove(out, arch, compiler, fixture_executable, runtime):
     # The installer only copies these markers. Runtime intake/launch is proved
     # elsewhere against the actual assembled product, never against this tree.
     for name in ('node/node.exe', 'powershell/pwsh.exe',
-                 'updater/WinSparkle.dll', 'dsh/payload.json', 'scripts/launch-windows.py', 'scripts/windows-local-health.py',
+                 'updater/WinSparkle.dll',
+                 'apps/harness/index.html', 'apps/harness/app.js', 'apps/harness/browser-access.js',
+                 'dist/harness-web/assets.json', 'dist/harness-web/dsh-gui.js', 'dist/harness-web/dsh-gui.css',
+                 'scripts/ah-connection.py', 'apps/native/augmentor_linux/ah_connection.py',
+                 'scripts/setup-complete.py', 'dsh/payload.json', 'scripts/launch-windows.py', 'scripts/windows-local-health.py',
                  'components/handy/runtime/bin/handy.exe', 'components/handy/runtime/BUILD.json',
                  'licenses/Windows-installation-terms.txt'):
         target = payload/name; target.parent.mkdir(parents=True, exist_ok=True)

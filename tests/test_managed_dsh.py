@@ -55,7 +55,8 @@ class ManagedDshTests(unittest.TestCase):
             link.assert_not_called()
             modules=self.state/'home/profiles/web/node_modules'
             self.assertTrue(modules.is_dir())
-            self.assertEqual(modules.resolve(),modules)
+            # macOS may alias /var to /private/var above the test root.
+            self.assertEqual(modules.resolve(strict=True),self.state.resolve(strict=True)/'home/profiles/web/node_modules')
             self.assertEqual(self.bootstrap.call_args.args[4][managed.PROXY_ENV],str(self.state/'home'))
             for name in ('setup.json','runtime.json'):
                 self.assertEqual(managed.private_json(self.state/name)['moduleLayout'],managed.PROXY_LAYOUT)
