@@ -137,7 +137,7 @@ jobs:
       - name: Verify shared memory settings, stale choices and inspector boundaries
         run: node --test --test-concurrency=2 tests/memory-settings.test.mjs tests/harness-memory-settings.test.mjs tests/pi-memory-settings.test.mjs
       - name: Verify Pi input modes, memory and scoped voice transport
-        run: node --test tests/pi-input-mode.test.mjs tests/pi-memory-snapshot.test.mjs tests/pi-prompt-queue.test.mjs tests/pi-context-provenance.test.mjs tests/pi-voice.test.mjs tests/pi-voice-host.test.mjs tests/pi-upload-maintenance.test.mjs tests/harness-file-preview.test.mjs tests/harness-file-references.test.mjs
+        run: node --test ${{ runner.os == 'Windows' && '--test-concurrency=2' || '' }} tests/pi-input-mode.test.mjs tests/pi-memory-snapshot.test.mjs tests/pi-prompt-queue.test.mjs tests/pi-context-provenance.test.mjs tests/pi-voice.test.mjs tests/pi-voice-host.test.mjs tests/pi-upload-maintenance.test.mjs tests/harness-file-preview.test.mjs tests/harness-file-references.test.mjs
       - name: Verify shared Harness session creation and draft scopes
         run: node --test tests/harness-session-create.test.mjs
       - name: Verify shared Harness catalog read and mutation ordering
@@ -169,7 +169,7 @@ jobs:
       - name: Verify read-only multi-conversation project export
         run: node -e "const cp=require('child_process'); const r=cp.spawnSync(process.env.AUGMENTOR_PYTHON,['-m','unittest','discover','-s','tests','-p','test_dsh_project_export.py','-v'],{stdio:'inherit'});process.exit(r.status??1);"
       - name: Verify session archive selection, one-use downloads and ZIP lifecycle
-        run: node --test tests/archive-snapshot.test.mjs tests/pi-session-archive.test.mjs tests/pi-session-exports.test.mjs tests/harness-session-export.test.mjs
+        run: node --test ${{ runner.os == 'Windows' && '--test-concurrency=2' || '' }} tests/archive-snapshot.test.mjs tests/pi-session-archive.test.mjs tests/pi-session-exports.test.mjs tests/harness-session-export.test.mjs
       - name: Verify shared Office provider admission, cancellation and capacity
         run: node --test --test-name-pattern="original provider admits|converter seat cancellation|original provider writes only" tests/office-native-linux.test.mjs
       - name: Verify real MCP timeout cancellation and retained sibling receipts
@@ -177,7 +177,7 @@ jobs:
       - name: Verify shared question batches, decisions and scoped timing controls
         run: node --test tests/pi-question-contracts.test.mjs tests/pi-interactions.test.mjs tests/harness-question-drafts.test.mjs tests/harness-local-plan-proof.test.mjs
       - name: Verify current-chat permissions, new-chat defaults and original GUI bindings
-        run: node --test tests/harness-permission-defaults.test.mjs tests/pi-permission-defaults.test.mjs tests/session-permission-contracts.test.mjs tests/pi-session-permissions.test.mjs tests/harness-session-permissions.test.mjs
+        run: node --test ${{ runner.os == 'Windows' && '--test-concurrency=2' || '' }} tests/harness-permission-defaults.test.mjs tests/pi-permission-defaults.test.mjs tests/session-permission-contracts.test.mjs tests/pi-session-permissions.test.mjs tests/harness-session-permissions.test.mjs
       - name: Verify shared approved skill scope, source fingerprints and original GUI service faces
         run: node --test tests/session-skills.test.mjs tests/pi-skill-workflows.test.mjs tests/harness-skills.test.mjs tests/provider-user.test.mjs tests/managed-skill-provenance.test.mjs tests/pi-skill-provenance.test.mjs tests/pi-context-provenance.test.mjs
       - name: Verify shared plan-mode state, public SDK lifecycle and operator scope
