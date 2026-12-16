@@ -117,6 +117,10 @@ jobs:
             $hash = (Get-FileHash $_.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
             "$hash  $($_.Name)" | Out-File outputs/package/SHA256SUMS -Encoding ascii
           }
+      - name: Exercise exact installer on supported Windows or verify refusal
+        run: |
+          & outputs/payload/python/python.exe -I -Xutf8 -B scripts/windows-preview-install-proof.py
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: github.event_name == 'workflow_dispatch' && inputs.upload
         with:
@@ -130,6 +134,7 @@ jobs:
           name: windows-public-preview-diagnostics-${{ matrix.arch }}
           path: |
             outputs/installer/compile.log
+            outputs/installer/preview-*.log
             outputs/package/health.json
             outputs/package/dictation-startup.log
           retention-days: 7
