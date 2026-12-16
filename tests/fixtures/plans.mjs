@@ -23,11 +23,11 @@ export async function planFixture(t,{policy='danger-full-access',goalMode,jobMod
  const runtime=join(root,'runtime');for(const path of [join(config,'agent'),workspace,runtime])privateDir(path);
  const desktop=desktopMode?await desktopJobPeer(runtime,state,desktopMode):undefined;
  if(forcePrompt){const extension=join(root,'authored-force-prompt.mjs');await writeFile(extension,"export default pi=>pi.on('before_agent_start',event=>({systemPrompt:event.systemPrompt+'\\n\\nAUTHORED_FORCED_PROMPT'}));\n");atomicJson(join(config,'resources.json'),{sources:[extension],skills:[]});}
- const requests=[],children=[],connections=[],frames=[];let child,owner,errors='';
+ const requests=[],children=[],connections=[],frames=[];let lastProviderAt=0;let child,owner,errors='';
  const model=http.createServer(async(req,res)=>{
   if(localRouteMode&&req.method==='GET'&&req.url==='/v1/models'){localRouteMode.metadataReads=(localRouteMode.metadataReads??0)+1;res.writeHead(200,{'content-type':'application/json'}).end(JSON.stringify({data:[{id:localRouteMode.advertised??'plan-fixture'}]}));return;}
   if(req.url!='/v1/chat/completions'){res.writeHead(404).end();return;}
-  let raw='';for await(const bytes of req)raw+=bytes;const body=JSON.parse(raw);requests.push(body);if(localRouteMode?.changeAfterFirst&&requests.length===1)localRouteMode.advertised='different-loaded-model';
+  let raw='';for await(const bytes of req)raw+=bytes;const body=JSON.parse(raw);requests.push(body);lastProviderAt=performance.now();if(localRouteMode?.changeAfterFirst&&requests.length===1)localRouteMode.advertised='different-loaded-model';
   const user=body.messages.findLast(message=>message.role==='user'),text=typeof user?.content==='string'?user.content:user?.content?.map(p=>p.text??'').join('');
   let op;try{op=JSON.parse(text);}catch{op={kind:'read'};}
   if(goalMode?.failGoal&&text?.startsWith('Continue the explicitly started goal')){res.writeHead(500,{'content-type':'application/json'}).end(JSON.stringify({error:{message:'Independent synthetic provider failure'}}));return;}
@@ -143,8 +143,17 @@ export async function planFixture(t,{policy='danger-full-access',goalMode,jobMod
  }
  const source=resolve(process.env.AUGMENTOR_PI_TEST_ROOT??'.');
  async function start(){
-  errors='';child=spawn(process.execPath,[join(source,'dist/runtime/src/main.js')],{env,cwd:workspace,stdio:['ignore','pipe','pipe']});children.push(child);let ready=false;
-  child.stdout.on('data',data=>{for(const line of String(data).split('\n'))try{if(JSON.parse(line).ready)ready=true;}catch{}});child.stderr.on('data',data=>errors+=data);
+  const profile=process.env.AUGMENTOR_TEST_HOST_TIMING==='1'||
+   (process.platform==='win32'&&process.env.GITHUB_ACTIONS==='true'&&process.env.RUNNER_ENVIRONMENT==='github-hosted');
+  const preload=profile?['--import',new URL('./host-timing.mjs',import.meta.url).href]:[];
+  errors='';child=spawn(process.execPath,[...preload,join(source,'dist/runtime/src/main.js')],{env,cwd:workspace,stdio:['ignore','pipe','pipe']});children.push(child);let ready=false;
+  child.stdout.on('data',data=>{for(const line of String(data).split('\n'))try{
+    const message=JSON.parse(line);
+    if(message.ready)ready=true;
+    const values=message.profileMs;
+    if(profile&&Array.isArray(values)&&values.length===10&&values.every(Number.isSafeInteger))
+     t.diagnostic('Host ms [elapsed,loopMax,loopP99,wait,spawn,handshake,reply,starts,handshakes,replies]: '+values.join(','));
+   }catch{}});child.stderr.on('data',data=>errors+=data);
   await until(()=>{assert.equal(child.exitCode,null,errors);return ready;},'owner startup');
   const socket=localConnect(join(state,'runtime.sock'));await once(socket,'connect');owner=new PiConnection(socket,frame=>frames.push(frame));connections.push(owner);await call('host.hello',{protocol:'augmentor-pi/1'});
  }
@@ -170,7 +179,28 @@ export async function planFixture(t,{policy='danger-full-access',goalMode,jobMod
   t.diagnostic('Private companion preparation: '+stdout.trim());
  }
  await start();
- const settled=sid=>until(async()=>!(await call('session.list')).items.find(m=>m.sessionId===sid)?.running,'settled '+sid);
+ async function settled(sid){
+  const started=performance.now(),initialRequests=requests.length;
+  let polls=0,longestMs=0,compacting=false,jobsRunning=false;
+  try{
+   await until(async()=>{
+    const before=performance.now();
+    const item=(await call('session.list')).items.find(m=>m.sessionId===sid);
+    polls++;longestMs=Math.max(longestMs,Math.round(performance.now()-before));
+    compacting=!!item?.compacting;jobsRunning=!!item?.jobsRunning;
+    return !item?.running;
+   },'settled '+sid);
+  }catch(error){
+   // Never include provider messages, local paths, or raw companion output.
+   t.diagnostic('Settlement timing: '+JSON.stringify({
+    waitedMs:Math.round(performance.now()-started),polls,longestMs,compacting,jobsRunning,
+    requestsWhileWaiting:requests.length-initialRequests,
+    lastProviderMs:lastProviderAt>=started?Math.round(lastProviderAt-started):null,
+    memoryWarnings:errors.split('[augmentor-memory]').length-1,stderrBytes:Buffer.byteLength(errors)
+   }));
+   throw error;
+  }
+ }
  async function prompt(sid,op,{wait=true}={}){const result=await call('session.prompt',{sessionId:sid,requestId:crypto.randomUUID(),content:[{type:'text',text:JSON.stringify(op)}]});if(wait)await settled(sid);return result;}
  async function native(sid){const meta=JSON.parse(await readFile(join(state,'sessions',sid+'.meta.json'),'utf8'));return {file:meta.file,bytes:await readFile(meta.file)};}
  const link=()=>readFile(join(state,'harness.json'),'utf8').then(JSON.parse);
