@@ -34,3 +34,59 @@ test('actual Pi/HTTP export is authenticated, exact, read-only on restart and on
  const simultaneous=await Promise.all([fetch(base+download),fetch(base+download)]);assert.deepEqual(simultaneous.map(x=>x.status).sort(),[200,400]);const archive=simultaneous.find(x=>x.status===200);assert.equal(archive.headers.get('content-type'),'application/zip');assert.equal(archive.headers.get('referrer-policy'),'no-referrer');const zip=unzipSync(new Uint8Array(await archive.arrayBuffer()));assert.deepEqual(Buffer.from(zip['session/pi.jsonl']),native.bytes);assert.deepEqual(Buffer.from(zip['session/display.jsonl']),display);assert.deepEqual(Buffer.from(zip['subagents/'+child.childId+'/pi.jsonl']),childNative.bytes);assert(!Object.keys(zip).some(path=>path.includes('unrelated-export')));assert.equal(strFromU8(zip['files/'+upload.file.attachmentId.slice(7)+'/authored.txt']),'Exact authored upload');await until(async()=>(await f.call('host.describe')).activeSessionExports===0,'HTTP producer settled');assert.equal(f.requests.length,requests);assert.deepEqual((await f.native(sid)).bytes,native.bytes);assert.equal((await f.call('session.plan',{sessionId:sid})).persistence,'saved-native-entry');assert.equal(f.errors(),'');
 });
 test('crashed actual owner scratch is reclaimed on cold start while previous grants cannot be reused',{timeout:60000},async t=>{const f=await planFixture(t,{policy:'read-only'}),sid='export-crash';await f.call('session.create',{sessionId:sid,cwd:f.workspace,selection:f.selection});await f.prompt(sid,{kind:'read'});const requests=f.requests.length,link=await f.link(),headers={Authorization:'Bearer '+new URLSearchParams(new URL(link.url).hash.slice(1)).get('token')},prepared=await fetch(link.origin+'/api/session.export?sessionId='+sid+'&includeDescendants=true',{method:'HEAD',headers});assert.equal(prepared.status,200);const old=prepared.headers.get('x-augmentor-download'),root=join(f.state,'session-exports','v1'),owners=await readdir(root);assert.equal(owners.length,1);assert((await readdir(join(root,owners[0]))).some(name=>name.startsWith('augmentor-session-export-')));await f.crash();await f.start();const current=await f.link(),after=await readdir(root);assert.equal(after.length,1);assert.notEqual(after[0],owners[0]);assert.deepEqual(await readdir(join(root,after[0])),['owner.json']);assert.equal((await fetch(current.origin+old)).status,400);assert.equal((await f.call('host.describe')).activeSessionExports,0);assert.equal(f.requests.length,requests);assert.equal(f.errors(),'');});
+
+test('export cleanup preserves a replacement with an adjacent 64-bit file ID',async t=>{
+ const {default:fs}=await import('node:fs/promises');
+ const {syncBuiltinESMExports}=await import('node:module');
+ const dir=await mkdtemp(join(tmpdir(),'augmentor-wide-id-'));
+ const original=fs.lstat,first=2n**54n;
+ let id=first;
+ assert.equal(Number(first),Number(first+1n));
+ // Model the two views of the same high file index on filesystems where
+ // JavaScript numbers cannot distinguish adjacent directory identities.
+ const hook=t.mock.method(fs,'lstat',async(path,options)=>{
+  const stat=await original(path,options);
+  if(String(path).startsWith(dir)&&String(path).includes('augmentor-session-export-')){
+   stat.ino=options?.bigint?id:Number(id);
+  }
+  return stat;
+ });
+ syncBuiltinESMExports();
+ try{
+  const stable=await ArchiveSnapshot.capture([{path:'meta',content:'stable'}],{},undefined,dir);
+  await stable.close();
+  assert.deepEqual(await readdir(dir),[]);
+  const snapshot=await ArchiveSnapshot.capture([{path:'meta',content:'old'}],{},undefined,dir);
+  const target=snapshot.directory;
+  await rename(target,target+'.held');
+  await mkdir(target,{mode:0o700});
+  await writeFile(join(target,'replacement'),'preserve');
+  id++;
+  await assert.rejects(snapshot.close(),/identity/);
+  assert.equal(await readFile(join(target,'replacement'),'utf8'),'preserve');
+ }finally{
+  hook.mock.restore();syncBuiltinESMExports();
+  await rm(dir,{recursive:true,force:true});
+ }
+});
+
+test('cold export recovery checks exact owner IDs and refuses rounded legacy numbers',async t=>{
+ const state=await mkdtemp(join(tmpdir(),'augmentor-owner-id-'));
+ t.after(()=>rm(state,{recursive:true,force:true}));
+ const manager=()=>new SessionExports(state,()=>{throw Error('No capture expected');});
+ const first=manager();await first.init();assert(!first.problem);
+ const root=join(state,'session-exports','v1'),owner=join(root,(await readdir(root))[0]);
+ const path=join(owner,'owner.json'),marker=JSON.parse(await readFile(path,'utf8'));
+ const actual=await (await import('node:fs/promises')).lstat(owner,{bigint:true});
+ assert.equal(marker.dev,String(actual.dev));assert.equal(marker.ino,String(actual.ino));
+ const child=spawn(process.execPath,['-e','process.exit(0)'],{stdio:'ignore'});await once(child,'exit');
+ marker.pid=child.pid;
+ await writeFile(path,JSON.stringify({...marker,ino:2**54}));
+ const refused=manager();await refused.init();assert(refused.problem);await refused.close();
+ assert.equal(JSON.parse(await readFile(path,'utf8')).ino,2**54);
+ // Old numeric fields are accepted only when they were representable.
+ for(const field of ['dev','ino'])if(Number.isSafeInteger(Number(marker[field])))marker[field]=Number(marker[field]);
+ await writeFile(path,JSON.stringify(marker));
+ const restored=manager();await restored.init();assert(!restored.problem);
+ assert(!(await readdir(root)).includes(marker.name));await restored.close();
+});
