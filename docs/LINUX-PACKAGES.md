@@ -210,3 +210,13 @@ The December 16 regression reproduced a partial write before the fix. On
 Linux, 34 preservation tests and 57 client publication, archive and data
 adoption tests passed with the change. A private profile copy also passed
 configuration apply and exact reversal with three unchanged shared databases.
+
+### Version changes and Office staging
+
+The source-built Office entry includes copies of the root package manifest and
+lockfile. After a product version bump, rebuild the entry and compare every file
+against the entryPackage hashes in `release/office-engine-linux-wasm.json`.
+For a version-only change, verify that reversing the version edits reproduces
+both previous files byte for byte and that reversing their two hashes reproduces
+the previous `SOURCE.json`. Update only those three pins. Run the Office packaging
+tests and stage the Debian package with system Office before release.
