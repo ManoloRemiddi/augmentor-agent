@@ -1,9 +1,9 @@
 <!-- Copyright © 2026 Manolo Remiddi · SPDX-License-Identifier: LicenseRef-Augmentor-MIT-Resale-1.0 -->
 
-# Augmentor Agent for Windows — 0.2.14 preview candidate
+# Augmentor Agent for Windows — 0.2.15 preview candidate
 
-This guide applies to the 0.2.14 installer. Check the version before using
-these steps. For the previous release, see the [0.2.13 preview 3 guide](https://github.com/ManoloRemiddi/augmentor-agent/blob/v0.2.13-windows-preview.3/docs/WINDOWS-PREVIEW.md).
+This guide applies to the 0.2.15 installer. Check the version before using
+these steps. For the previous release, see the [0.2.14 preview 1 guide](https://github.com/ManoloRemiddi/augmentor-agent/blob/v0.2.14-preview.1/docs/WINDOWS-PREVIEW.md).
 
 New profiles use Augmentor Harness (Pi). Handy provides dictation and the
 agent replies in text. Users with an existing DSH profile can keep using DSH.
@@ -113,14 +113,14 @@ to the person who provided this preview.
 
 ## For maintainers
 
-The published preview 3 uses `release/windows/public-preview.json`. The 0.2.14
+Preview 1 of 0.2.14 uses `release/windows/public-preview-0.2.14.json`. The 0.2.15
 candidate uses Pi for new profiles and preserves existing DSH selections.
 It accepts Handy dictation and replies in text. Installer uploads require an
 explicit manual run with upload enabled after qualification.
 
 Build from one committed shared revision with **Windows public preview build**.
 Both architectures use hash-locked private runtimes and the explicit profile in
-`release/windows/public-preview-0.2.14.json`. Staging compiles launchers without development
+`release/windows/public-preview-0.2.15.json`. Staging compiles launchers without development
 qualification switches, seals all files, and the build verifies native public
 launcher rendering and the complete inventory before packaging. Inno compiles
 normal per-user Known Folder paths and refuses disposable qualification locations

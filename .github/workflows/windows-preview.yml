@@ -20,12 +20,12 @@ on:
       - 'scripts/stage-windows-application.py'
       - 'scripts/package-windows.py'
       - 'scripts/windows-application.iss'
-      - 'release/windows/public-preview-0.2.14.json'
+      - 'release/windows/public-preview-0.2.15.json'
   push:
     branches: [feat/windows]
     paths:
       - '.github/workflows/windows-preview.yml'
-      - 'release/windows/public-preview-0.2.14.json'
+      - 'release/windows/public-preview-0.2.15.json'
       - 'scripts/windows-preview-health.py'
       - 'scripts/stage-windows-application.py'
       - 'scripts/package-windows.py'

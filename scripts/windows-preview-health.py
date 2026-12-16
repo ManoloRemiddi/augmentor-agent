@@ -22,7 +22,7 @@ def main():
     payload = args.root.resolve()
     metadata = (payload/'release.json').read_bytes()
     release = json.loads(metadata)
-    profile = json.loads((ROOT/'release/windows/public-preview-0.2.14.json').read_text())
+    profile = json.loads((ROOT/'release/windows/public-preview-0.2.15.json').read_text())
     if (release.get('version') != profile['previewVersion'] or release.get('spokenReplies') is not False
                 or any(release.get(key) != value for key, value in profile.items())):
         raise ValueError('Use the explicit public preview payload.')

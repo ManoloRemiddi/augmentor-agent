@@ -2,7 +2,7 @@
 
 # Debian packages: development preview
 
-The 0.2.14 candidate targets Debian 13 amd64. New profiles use Augmentor
+The 0.2.15 candidate targets Debian 13 amd64. New profiles use Augmentor
 Harness (Pi). Existing DSH users keep their selection. The Desktop and
 Browser offer Handy dictation and text replies. See the [agent handoff](AGENT-HANDOFF.md)
 for release gates and [desktop control](DESKTOP-CONTROL.md) for platform limits.
@@ -71,7 +71,7 @@ cleanup. Neither container proof is a full desktop VM certification.
 Install both local files through the distribution's package installer, or:
 
 ```sh
-sudo apt install --reinstall ./augmentor-runtime_0.2.14_amd64.deb ./augmentor-desktop_0.2.14_amd64.deb
+sudo apt install --reinstall ./augmentor-runtime_0.2.15_amd64.deb ./augmentor-desktop_0.2.15_amd64.deb
 ```
 
 For browser-only use, install the runtime package alone. The extension still needs
@@ -108,12 +108,12 @@ Stop if any step fails.
 )
 ```
 
-Check that the selected version is 0.2.14 before reopening. To undo a
+Check that the selected version is 0.2.15 before reopening. To undo a
 successful activation, close the app and restore **both** original 0.2.13
 packages together. With the original DSH service available, run
 `python3 -B /usr/lib/augmentor/scripts/desktop-deployment.py rollback`
 as the desktop user and check `status` again. The desktop refuses to switch
-back while the system runtime is still on 0.2.14. If activation failed before
+back while the system runtime is still on 0.2.15. If activation failed before
 the selection changed, restore the matching packages and check the selection
 without rolling it back a second time.
 
@@ -210,3 +210,13 @@ The December 16 regression reproduced a partial write before the fix. On
 Linux, 34 preservation tests and 57 client publication, archive and data
 adoption tests passed with the change. A private profile copy also passed
 configuration apply and exact reversal with three unchanged shared databases.
+
+### Version changes and Office staging
+
+The source-built Office entry includes copies of the root package manifest and
+lockfile. After a product version bump, rebuild the entry and compare every file
+against the entryPackage hashes in `release/office-engine-linux-wasm.json`.
+For a version-only change, verify that reversing the version edits reproduces
+both previous files byte for byte and that reversing their two hashes reproduces
+the previous `SOURCE.json`. Update only those three pins. Run the Office packaging
+tests and stage the Debian package with system Office before release.
