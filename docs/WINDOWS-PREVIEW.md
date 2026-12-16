@@ -143,3 +143,25 @@ This covers a synthetic managed DSH profile with a loopback model. It does
 not qualify overlay installation, a separate development Harness, all 0.2.13
 distributions, startup registration, or reboot. Keep the clean-profile guidance
 above for public installations.
+
+### Existing profile check on December 16
+
+On one Windows 11 x64 system, a private 0.2.13 deployment was replaced
+with preview 1 after closing the applications, restoring a backup to a
+separate directory and checking the original installer. The uninstaller
+left one Python bytecode file under `current/python/Lib/__pycache__`.
+Setup refused the unidentified directory. A maintainer inspected and
+archived the remaining directory before retrying. If you see this error,
+keep the directory and ask for recovery assistance. Do not remove the
+application or data trees to force setup.
+
+Before first launch, only the installer selection changed among the
+previously recorded files and links. After a Windows restart, both the
+installed Desktop and a separately configured Harness continued their
+own local-model conversations. Existing archives and preferences were
+checked against the backup. This was a supervised transition on one
+specific system. The separate Harness was preserved, not installed by
+Setup. The public clean-profile guidance still applies.
+
+The installed application proof now checks that removal leaves no
+`current` directory, including empty folders and generated Python caches.

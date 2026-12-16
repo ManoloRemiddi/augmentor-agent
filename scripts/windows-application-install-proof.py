@@ -401,6 +401,10 @@ def main():
         write_manifest(browser_manifest_bytes)
         run([removal,*flags,'/LOG='+str(out/'uninstall.log')])
         assert not executable.exists() and not shortcut.exists()
+        # Even one generated .pyc leaves an unidentified current directory.
+        # The next fresh Setup would refuse it. Never delete unknown leftovers.
+        assert not os.path.lexists(install/'current'), 'Residual application tree prevents fresh installation.'
+        stages.append('no-application-residue-after-uninstall')
         try: key=winreg.OpenKey(winreg.HKEY_CURRENT_USER,registry,0,winreg.KEY_READ|winreg.KEY_WOW64_64KEY)
         except FileNotFoundError: pass
         else: key.Close();raise AssertionError('The application registration survived uninstall.')
