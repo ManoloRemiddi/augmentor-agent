@@ -56,7 +56,11 @@ test('remote, inconsistent, malformed and scoped identities refuse rather than s
  {pid:1,url:'http://127.0.0.1:39121/#token='+token+'&session=private',origin:'http://127.0.0.1:39121'},
  {pid:1,url:'http://127.0.0.1:39121/#token=wrong',origin:'http://127.0.0.1:39121'}];
  for(const row of rows){writeFileSync(path,JSON.stringify(row));const before=readFileSync(path);assert.throws(()=>savedHarnessAccess(path),/invalid Harness connection identity/);assert.deepEqual(readFileSync(path),before);}
- writeFileSync(path,'{');assert.throws(()=>savedHarnessAccess(path),/malformed/);
+ // Windows validates JSON inside the private file adapter, before JS parsing.
+ writeFileSync(path,'{');
+ const message=process.platform==='win32'?'Private Windows record operation was refused.':'Preserve the malformed Harness connection record.';
+ assert.throws(()=>savedHarnessAccess(path),{message});
+ assert.equal(readFileSync(path,'utf8'),'{');
 });
 test('a restarted real Host keeps the bookmark and bearer while anonymous requests remain refused',{timeout:30000},async t=>{
  const f=await planFixture(t),first=await f.call('harness.open'),credential=new URLSearchParams(new URL(first.url).hash.slice(1)).get('token');
