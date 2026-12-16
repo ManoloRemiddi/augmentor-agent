@@ -175,8 +175,16 @@ static BOOL inspection_worker(const wchar_t *installed, const wchar_t *release_d
     if (ResumeThread(process.hThread) != 1) goto done;
     started = TRUE;
     inspection_stage = 8;
-    ULONGLONG deadline = GetTickCount64() + 120000;
-    if (WaitForSingleObject(process.hProcess, 120000) != WAIT_OBJECT_0) goto done;
+    /* A cold 68k-file Windows installation took 144s to verify. Share one
+     * finite budget between the worker and any remaining job processes. */
+    const DWORD inspection_ms = 360000;
+    ULONGLONG deadline = GetTickCount64() + inspection_ms;
+    DWORD waited = WaitForSingleObject(process.hProcess, inspection_ms);
+    if (waited != WAIT_OBJECT_0) {
+        /* WAIT_TIMEOUT does not set the thread's last error. */
+        if (waited == WAIT_TIMEOUT) inspection_detail = WAIT_TIMEOUT;
+        goto done;
+    }
     inspection_stage = 9;
     if (!GetExitCodeProcess(process.hProcess, &code)) goto done;
     if (code) { inspection_detail = code; goto done; }
@@ -186,7 +194,7 @@ static BOOL inspection_worker(const wchar_t *installed, const wchar_t *release_d
         if (!QueryInformationJobObject(job, JobObjectBasicAccountingInformation, &accounting,
                 sizeof(accounting), NULL)) goto done;
         if (!accounting.ActiveProcesses) break;
-        if (GetTickCount64() >= deadline) goto done;
+        if (GetTickCount64() >= deadline) { inspection_detail = WAIT_TIMEOUT; goto done; }
         Sleep(10);
     } while (TRUE);
     inspection_stage = 11;
