@@ -196,6 +196,9 @@ jobs:
         env:
           AUGMENTOR_CONTAINER_ENGINE: docker
         run: bash scripts/lifecycle-proof.sh
+      - name: Exercise complete installer login activation and paired rollback
+        if: matrix.baseline == '0.2.13'
+        run: bash scripts/prove-complete-migration.sh
 
   browser-package:
     needs: debian
