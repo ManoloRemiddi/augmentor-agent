@@ -26,15 +26,32 @@ jobs:
         with:
           node-version: '24.19.0'
       - uses: astral-sh/setup-uv@94527f2e458b27549849d47d273a16bec83a01e9
+        if: runner.os != 'Windows'
         with:
           version: '0.11.16'
           enable-cache: false
       - run: uv python install 3.13.5
+        if: runner.os != 'Windows'
       - run: uv venv --python 3.13.5 .sdk-test-python
+        if: runner.os != 'Windows'
       - name: Select isolated qualification interpreter
-        run: node -e "const fs=require('fs'),p=require('path'); const py=p.resolve('.sdk-test-python',process.platform==='win32'?'Scripts/python.exe':'bin/python');fs.appendFileSync(process.env.GITHUB_ENV,'AUGMENTOR_PYTHON='+py+'\nPYTHONDONTWRITEBYTECODE=1\n');"
+        if: runner.os != 'Windows'
+        run: node -e "const fs=require('fs'),p=require('path'); const py=p.resolve('.sdk-test-python','bin/python');fs.appendFileSync(process.env.GITHUB_ENV,'AUGMENTOR_PYTHON='+py+'\nPYTHONDONTWRITEBYTECODE=1\n');"
       - name: Prepare locked shared companion test dependencies
+        if: runner.os != 'Windows'
         run: node -e "const cp=require('child_process'); const r=cp.spawnSync('uv',['pip','install','--python',process.env.AUGMENTOR_PYTHON,'--require-hashes','--no-deps','--only-binary=:all:','-r','tests/fixtures/shared-companion-requirements.txt'],{stdio:'inherit'});process.exit(r.status??1);"
+      # The Windows venv launcher redirects to another executable. The
+      # supervisor must be able to verify the exact process it will stop.
+      - name: Use the pinned standalone Windows interpreter and companion dependencies
+        if: runner.os == 'Windows'
+        run: |
+          python -Xutf8 scripts/bootstrap-windows.py --arch x64 --out outputs/sdk-runtime
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          $python = (Resolve-Path outputs/sdk-runtime/python/python.exe).Path
+          & $python -I -B -c "import sys,win32api,websocket; assert sys.prefix == sys.base_prefix"
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          "AUGMENTOR_PYTHON=$python" >> $env:GITHUB_ENV
+          "PYTHONDONTWRITEBYTECODE=1" >> $env:GITHUB_ENV
       - name: Prepare Linux controlled-backend namespace dependency
         if: runner.os == 'Linux'
         run: |
@@ -75,11 +92,6 @@ jobs:
           PYTHONPATH: tests:apps/native
         run: |
           "$AUGMENTOR_PYTHON" -B -m unittest -v test_native_provider_retention test_voice_providers test_voice_live test_pi_voice test_voice test_response_progress test_live_thinking test_surface_preferences test_agent_settings test_agent_entries test_token_usage test_settings_host test_window test_ui_scale test_dsh_branch test_dsh_interactions test_shortcuts test_maintenance_reservations test_voice_settings test_dictation_settings
-      - name: Prepare locked Windows companion test dependencies
-        if: runner.os == 'Windows'
-        run: >-
-          uv pip install --python .sdk-test-python/Scripts/python.exe --require-hashes --no-deps
-          --only-binary=:all: -r tests/fixtures/windows-plan-requirements.txt
       - run: npm ci --ignore-scripts
       - run: npm run check
       - name: Verify original GUI dependency resolution on this platform
