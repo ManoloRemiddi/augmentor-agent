@@ -104,6 +104,7 @@ jobs:
         run: |
           app="$PWD/outputs/macos/Augmentor Agent Desktop.app"
           project="$app/Contents/Resources/app"
+          AUGMENTOR_PI_TEST_ROOT="$project" AUGMENTOR_PYTHON="$project/python/bin/python3" "$project/node/bin/node" --test tests/pi-privacy.test.mjs
           "$project/python/bin/python3" -I -B scripts/unix-harness-proof.py "$project"
           QT_QPA_PLATFORM=offscreen "$project/python/bin/python3" -I -B scripts/first-run-proof.py "$project" --ah
           codesign --verify --deep --strict "$app"

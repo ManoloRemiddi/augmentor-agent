@@ -26,7 +26,7 @@ test('standalone prompt improvement enforces the opt-out before its first SDK ow
  assert.equal(improver.status('privacy-improve').receipt.status,'completed');assert.equal(requests.length,1);for(const name of ['http-referer','x-openrouter-title','x-openrouter-categories'])assert.equal(requests[0].headers[name],undefined,name);assert.equal(requests[0].headers['x-owner-header'],'keep-explicit-header');assert.deepEqual(requests[0].body.tools,undefined);
 });
 test('managed opt-outs beat inherited telemetry and saved SDK defaults through fresh and cold Host requests',
- {skip:process.platform!=='linux',timeout:60000},async t=>{
+ {skip:!['linux','darwin'].includes(process.platform),timeout:60000},async t=>{
   const root=await mkdtemp(join(tmpdir(),'augmentor-privacy-')),config=join(root,'config'),state=join(root,'state'),workspace=join(root,'work');
   for(const dir of [join(config,'agent'),state,workspace])await mkdir(dir,{recursive:true,mode:0o700});
   let child,owner,stderr='',ready=false;const children=[],owners=[],requests=[];
