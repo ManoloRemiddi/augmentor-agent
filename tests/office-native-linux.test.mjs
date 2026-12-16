@@ -11,6 +11,14 @@ const exec=promisify(execFile),native=process.platform==='linux'&&process.arch==
 const requires='explicit AUGMENTOR_NATIVE_OFFICE_TEST=1 and real Linux x64 sandbox/Office dependencies';
 async function until(fn){const end=Date.now()+10000;while(Date.now()<end){if(await fn())return;await new Promise(resolve=>setTimeout(resolve,10));}throw Error('Owned native conversion phase was not observed.');}
 
+test('authored DOCX bytes depend on content, not the ZIP clock',t=>{
+ const now=t.mock.method(Date,'now',()=>Date.UTC(2026,0,1,1,0,0));
+ const original=previewDocx();
+ now.mock.mockImplementation(()=>Date.UTC(2026,0,1,1,0,4));
+ assert.deepEqual(previewDocx(),original);
+ assert.notDeepEqual(previewDocx('changed'),original);
+});
+
 test('original provider admits an explicit lazy converter seat, retains authorization/cache/metadata and removes its scratch',async t=>{
  const root=await mkdtemp(join(tmpdir(),'augmentor-office-seat-')),reader=new PiFilePreview();let created=0,renders=0,disposed=0,reads=0,scratch;
  const converter=new PiOfficePreview((scope,kind,p,signal)=>{reads++;return reader.read(scope.workspaceRoot,kind,p,signal);},async options=>{
