@@ -5,6 +5,11 @@ import {memoryContext} from './context.js';
 export {memoryContext} from './context.js';
 export type MemoryEvent={id:string;role:'user'|'assistant';mode:'voice'|'text';content:string;status?:'complete'|'interrupted'|'error';live?:boolean};
 
+// Windows binds and renews through separate authenticated relay processes.
+// Keep both budgets below the 2s heartbeat and preserve the original Stop bound.
+const WINDOWS_ACTIVITY_MS=1500;
+const ACTIVITY_MS=1000;
+
 class WriteFailure extends Error{}
 function diagnostic(error:unknown){return error instanceof WriteFailure?error.message:'';}
 
@@ -17,6 +22,7 @@ export class DualMemoryClient{
   private captureTimer?:ReturnType<typeof setTimeout>;
   private closed=false;
   private owner=randomUUID();
+  private shortenActivity?:()=>void;
   private activityTimer?:ReturnType<typeof setInterval>;
   private activityWrites:Promise<unknown>=Promise.resolve();
   private phase:'foreground'|'tools'|'stop'='stop';
@@ -43,7 +49,27 @@ export class DualMemoryClient{
   activity(phase:'foreground'|'tools'|'stop'){
     if(this.phase==='stop'&&phase!=='stop')this.owner=randomUUID();
     this.phase=phase;clearInterval(this.activityTimer);
-    const send=()=>{const current=this.phase,owner=this.owner;this.activityWrites=this.activityWrites.then(()=>this.rpc('activity',{owner,phase:current},AbortSignal.timeout(1000))).catch(error=>{this.warn('Memory processing lease unavailable; capture continues.'+diagnostic(error));});return this.activityWrites;};
+    if(phase==='stop')this.shortenActivity?.();
+    const send=()=>{
+      const current=this.phase,owner=this.owner;
+      this.activityWrites=this.activityWrites.then(async()=>{
+        if(process.platform!=='win32'||current==='stop'||this.phase==='stop')
+          return this.rpc('activity',{owner,phase:current},AbortSignal.timeout(ACTIVITY_MS));
+        // A Stop queued behind this request must not wait for the extra grace.
+        const controller=new AbortController(),started=performance.now();
+        const abort=()=>controller.abort();
+        let timer=setTimeout(abort,WINDOWS_ACTIVITY_MS);
+        this.shortenActivity=()=>{
+          clearTimeout(timer);
+          const remaining=ACTIVITY_MS-(performance.now()-started);
+          if(remaining<=0)abort();
+          else timer=setTimeout(abort,remaining);
+        };
+        try{return await this.rpc('activity',{owner,phase:current},controller.signal);}
+        finally{clearTimeout(timer);this.shortenActivity=undefined;}
+      }).catch(error=>{this.warn('Memory processing lease unavailable; capture continues.'+diagnostic(error));});
+      return this.activityWrites;
+    };
     if(phase!=='stop'&&!this.closed){this.activityTimer=setInterval(()=>{void send();},2000);this.activityTimer.unref?.();}
     return send();
   }
