@@ -28,3 +28,26 @@ test('closing an observation transport settles pending reads, preserves page err
 test('a reused numeric context ID never replaces the saved unique identity or lets late old destruction retire its replacement',{timeout:5000},async t=>{
  const f=await fixture(t);f.event('Runtime.executionContextCreated',{context:{id:7,uniqueId:'old',auxData:{frameId:'frame'}}},'child');await f.barrier();const identity=f.panel.context(7,'child'),old=track(f.panel.read('Runtime.evaluate',{uniqueContextId:identity.uniqueId},'child'));await f.packet('Runtime.evaluate');f.event('Runtime.executionContextDestroyed',{executionContextId:7,executionContextUniqueId:'old'},'child');f.event('Runtime.executionContextCreated',{context:{id:7,uniqueId:'new',auxData:{frameId:'frame'}}},'child');await f.barrier();assert.equal(old.status,'rejected');assert.equal(identity.uniqueId,'old');assert.equal(f.panel.context(7,'child').uniqueId,'new');const fresh=track(f.panel.read('Runtime.evaluate',{uniqueContextId:'new'},'child'));f.event('Runtime.executionContextDestroyed',{executionContextId:7,executionContextUniqueId:'old'},'child');await f.barrier();assert.equal(fresh.status,'pending');assert.equal(f.panel.context(7,'child').uniqueId,'new');f.respond(f.packets.find(p=>p.params.uniqueContextId==='new'),{result:{value:'current'}});await fresh.done;assert.equal(fresh.value.result.value,'current');
 });
+
+test('late paused traffic during Fetch.disable is released by Chromium, not continued twice',{timeout:5000},async t=>{
+ const f=await fixture(t);
+ f.panel.pauseRpcMethods=new Set(['models.accountStatus']);
+ const paused=id=>f.event('Fetch.requestPaused',{requestId:id,request:{postData:JSON.stringify({method:'session.list'})}});
+ const disabling=f.panel.call('Fetch.disable');
+ const disable=await f.packet('Fetch.disable');
+ paused('late');
+ f.respond(disable);
+ await disabling;
+ await f.barrier();
+ assert.equal(f.packets.some(p=>p.method==='Fetch.continueRequest'),false);
+ assert.deepEqual(f.panel.pausedRequests,[]);
+ const enabling=f.panel.call('Fetch.enable');
+ f.respond(await f.packet('Fetch.enable'));
+ await enabling;
+ paused('current');
+ const next=await f.packet('Fetch.continueRequest');
+ assert.equal(next.params.requestId,'current');
+ f.respond(next);
+ await f.barrier();
+ assert.deepEqual(f.panel.errors,[]);
+});

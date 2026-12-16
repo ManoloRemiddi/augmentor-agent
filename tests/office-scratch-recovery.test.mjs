@@ -34,7 +34,13 @@ test('a stopped journal helper is hard-killed at its existing deadline and leave
  const f=await lostCleaner(t),holder=await heldJournal(f.root);let helper;
  try{
   const started=Date.now(),pending=cleanupLinuxOfficeScratchState(f.location,f.scratch.directory,f.scratch.identity).then(()=>({ok:true}),error=>({error}));
-  await until(async()=>{helper=(await ownedProcesses()).find(p=>p.name==='aug-office-jrn'&&p.parent===process.pid);return helper;},'owned blocked journal helper');await signalOwned(helper,'SIGSTOP');assert.equal((await processIdentity(helper.pid)).state,'T');const result=await pending;assert(result.error);assert(Date.now()-started>=9000,'the actual configured deadline elapsed');assert.equal(await stillOwned(helper),false,'known exec child was killed and reaped');assert.equal(await readFile(join(f.scratch.directory,'source.docx'),'utf8'),'AUTHORED_CONTENDED_COPY');await holder.close();await cleanupLinuxOfficeScratchState(f.location,f.scratch.directory,f.scratch.identity);await assert.rejects(stat(f.scratch.directory),e=>e.code==='ENOENT');
+  await until(async()=>{helper=(await ownedProcesses()).find(p=>p.name==='aug-office-jrn'&&p.parent===process.pid);return helper;},'owned blocked journal helper');await signalOwned(helper,'SIGSTOP');
+  await until(async()=>{
+    const current=await processIdentity(helper.pid);
+    assert.equal(current?.start,helper.start,'owned journal helper identity changed');
+    return current.state==='T';
+  },'owned journal helper confirmed stopped');
+  const result=await pending;assert(result.error);assert(Date.now()-started>=9000,'the actual configured deadline elapsed');assert.equal(await stillOwned(helper),false,'known exec child was killed and reaped');assert.equal(await readFile(join(f.scratch.directory,'source.docx'),'utf8'),'AUTHORED_CONTENDED_COPY');await holder.close();await cleanupLinuxOfficeScratchState(f.location,f.scratch.directory,f.scratch.identity);await assert.rejects(stat(f.scratch.directory),e=>e.code==='ENOENT');
  }finally{if(helper&&await stillOwned(helper)){await signalOwned(helper,'SIGCONT');await signalOwned(helper,'SIGKILL');}if(holder.child.exitCode===null)await holder.close();await f.scratch.dispose().catch(()=>{});}
 });
 // The fault is injected only after readiness; pre-hook/bootstrap loss is separate.

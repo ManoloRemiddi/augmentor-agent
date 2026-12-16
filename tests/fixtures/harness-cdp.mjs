@@ -11,6 +11,9 @@ export async function harnessCdp(url){
     row.reject(Object.assign(Error('CDP observation retired: '+event+'; result unknown; command was not replayed'),{code:'CDP_OBSERVATION_RETIRED'}));
   }};
   const retireSession=session=>{retiredSessions.add(session);if(retiredSessions.size>128)retiredSessions.delete(retiredSessions.values().next().value);forgetContexts(session);retire(row=>(row.sessionId??'')===session,'session-detached');};
+  // Fetch.disable releases intercepted traffic. A queued pause notification
+  // can arrive after this client sent disable and before Chromium replies.
+  let disablingFetch=false;
   const api={acceptDialog:true,errors,dialogs,requests,failedResponses,urls,pausedRequests,finishedRequests,lifecycle,get contextCount(){return contexts.size;},context(id,sessionId){const value=contexts.get(contextKey(sessionId??'',id));return value?{...value}:undefined;},onEvent(listener){listeners.add(listener);return()=>listeners.delete(listener);}};
   ws.addEventListener('message',event=>{
     const frame=JSON.parse(event.data),row=pending.get(frame.id);
@@ -32,7 +35,7 @@ export async function harnessCdp(url){
     if(frame.method==='Network.requestWillBeSent')urls.push(frame.params.request.url);
     if(frame.method==='Network.loadingFinished')finishedRequests.add(frame.params.requestId);
     if(frame.method==='Runtime.exceptionThrown')errors.push(frame.params.exceptionDetails);
-    if(frame.method==='Fetch.requestPaused'){
+    if(frame.method==='Fetch.requestPaused'&&!(disablingFetch&&!route)){
       let rpcMethod;try{rpcMethod=JSON.parse(frame.params.request.postData).method;}catch{}
       if(api.pauseRpcMethods&&!api.pauseRpcMethods.has(rpcMethod))void call('Fetch.continueRequest',{requestId:frame.params.requestId}).catch(error=>errors.push(error.message));
       else pausedRequests.push({id:frame.params.requestId,url:frame.params.request.url,rpcMethod,networkId:frame.params.networkId});
@@ -54,7 +57,13 @@ export async function harnessCdp(url){
     pending.set(key,{resolve,reject,timer,method,params:{contextId:params.contextId,uniqueContextId:params.uniqueContextId,frameId:params.frameId},sessionId,observation});if(observation)trace({event:'observation-sent',id:key,method,sessionId:sessionId??null});
     try{ws.send(JSON.stringify({id:key,method,params,...(sessionId?{sessionId}:{})}));}catch(error){pending.delete(key);clearTimeout(timer);reject(error);}
   });
-  const call=(method,params={},sessionId)=>send(method,params,sessionId);
+  const call=(method,params={},sessionId)=>{
+    if(!sessionId&&method==='Fetch.disable'){
+      disablingFetch=true;
+      return send(method,params,sessionId).finally(()=>{disablingFetch=false;});
+    }
+    return send(method,params,sessionId);
+  };
   ws.addEventListener('close',()=>{transportClosed=true;contexts.clear();retire(()=>true,'transport-closed');});
   return Object.assign(api,{call,read(method,params={},sessionId){
     if(!['Runtime.evaluate','Page.getFrameTree','Page.createIsolatedWorld','Target.getTargets'].includes(method))return Promise.reject(Error('Not a supported CDP observation method'));
