@@ -16,6 +16,33 @@ import tempfile
 ROOT = Path(__file__).resolve().parents[1]
 
 
+def remove_build_alias(production):
+    """Drop only npm's verified private GUI alias before moving node_modules."""
+    root = production.resolve(strict=True)
+    name = 'augmentor-harness-dsh-gui'
+    link = root/'node_modules'/name
+    workspace = root/'apps/harness'
+    if (link.parent.resolve(strict=True) != link.parent
+            or workspace.resolve(strict=True) != workspace):
+        raise ValueError('Redirected Windows staging directory.')
+    try:
+        link.lstat()
+    except FileNotFoundError:
+        return
+    metadata = json.loads((workspace/'package.json').read_text(encoding='utf-8'))
+    lock = json.loads((root/'package-lock.json').read_text(encoding='utf-8'))
+    entry = lock['packages']['node_modules/'+name]
+    junction = getattr(link,'is_junction',lambda: False)()
+    if (not (junction or link.is_symlink()) or link.resolve(strict=True) != workspace
+            or metadata.get('name') != name or metadata.get('private') is not True
+            or entry.get('link') is not True or entry.get('resolved') != 'apps/harness'):
+        raise ValueError('Unexpected Windows GUI workspace alias.')
+    if junction:
+        link.rmdir()
+    else:
+        link.unlink()
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--root', type=Path, required=True)
@@ -34,6 +61,7 @@ def main():
         production = Path(temporary)/'app'
         subprocess.run([sys.executable, '-Xutf8', '-B', str(ROOT/'scripts/stage-production.py'),
                         '--out', str(production)], check=True, timeout=900)
+        remove_build_alias(production)
         for source in production.iterdir():
             destination = target/source.name
             if not destination.exists(): shutil.move(str(source), str(destination))
