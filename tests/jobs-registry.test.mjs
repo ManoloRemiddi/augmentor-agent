@@ -6,7 +6,9 @@ import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {PiJobs,JOB_LIMITS} from '../dist/runtime/src/jobs.js';
 import {privateDir} from '../dist/runtime/src/storage.js';
-import {windowsRecord} from '../dist/platform/src/private-records.js';
+import {windowsRecord,startOwnerRecords} from '../dist/platform/src/private-records.js';
+// Use the runtime owner's private record channel for this standalone registry.
+startOwnerRecords();
 const spec=()=>({requestId:crypto.randomUUID(),kind:'delegate',task:'Independent synthetic job',allowedTools:[],limits:{timeoutMs:30000}});
 async function fixture(t){const root=process.platform==='win32'?privateDir(join(tmpdir(),'augmentor-jobs-ledger-'+crypto.randomUUID())):await mkdtemp(join(tmpdir(),'augmentor-jobs-ledger-'));t.after(()=>rm(root,{recursive:true,force:true}));return root;}
 test('durable output ring preserves UTF-8 and absolute eviction offsets across restart, with exact owner reads',async t=>{
