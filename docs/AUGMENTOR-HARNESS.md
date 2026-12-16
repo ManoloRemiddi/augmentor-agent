@@ -103,6 +103,11 @@ preserve private evidence and disable export admission; a preservation marker al
 prevents a later restart from deleting an unverified replacement. Host shutdown
 continues closing its other owners if export scratch needs manual inspection.
 
+The export manager compares full-width filesystem identifiers for source files,
+snapshots and owner directories. New markers store device and file identifiers
+as decimal strings. Recovery accepts earlier numeric fields only when they are
+safe integers. An ambiguous marker leaves the directory in place for inspection.
+
 Strict check/build and focused actual filesystem/ZIP, public controller/store,
 Host/HTTP and Chromium tests pass locally. The browser proof downloads exact saved
 parent/child/upload bytes, checks manifest hashes, preserves an unsent draft,
