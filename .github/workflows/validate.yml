@@ -41,9 +41,15 @@ jobs:
       - run: npm ci --prefix apps/home --ignore-scripts
       - run: npm --prefix apps/home test
       - name: Build isolated Home image with the shared prompt service
-        run: docker build -f apps/home/Dockerfile -t augmentor-home:ci .
+        run: |
+          image=$(sed -n 's/^ARG NODE_IMAGE=//p' apps/home/Dockerfile)
+          [[ $image =~ ^node:[a-zA-Z0-9.-]+@sha256:[a-f0-9]{64}$ ]] || exit 2
+          docker build --build-arg "NODE_IMAGE=public.ecr.aws/docker/library/$image" -f apps/home/Dockerfile -t augmentor-home:ci .
       - name: Build the isolated Pi Home image with matching SDK family pins
-        run: docker build -f apps/home/Dockerfile.pi -t augmentor-home-pi:ci .
+        run: |
+          image=$(sed -n 's/^ARG NODE_IMAGE=//p' apps/home/Dockerfile.pi)
+          [[ $image =~ ^node:[a-zA-Z0-9.-]+@sha256:[a-f0-9]{64}$ ]] || exit 2
+          docker build --build-arg "NODE_IMAGE=public.ecr.aws/docker/library/$image" -f apps/home/Dockerfile.pi -t augmentor-home-pi:ci .
       - name: Exercise actual Pi Home CMD, scoped requests, receipts and shared prompts
         run: node apps/home/pi/proof.mjs augmentor-home-pi:ci
       - name: Exercise the packaged shared prompt library
@@ -55,7 +61,7 @@ jobs:
     needs: [source-boundary, handy]
     runs-on: ubuntu-24.04
     container:
-      image: debian@sha256:abc9cb88a5587630d7f915f47b23b0668fe250fbfc6457aa4d52b534c1bbf73f
+      image: public.ecr.aws/docker/library/debian@sha256:abc9cb88a5587630d7f915f47b23b0668fe250fbfc6457aa4d52b534c1bbf73f
       options: --init
     timeout-minutes: 45
     steps:
@@ -172,6 +178,8 @@ jobs:
           retention-days: 14
           if-no-files-found: error
   installed-packages:
+    env:
+      AUGMENTOR_CONTAINER_ENGINE: ./.github/ci/debian-docker
     strategy:
       fail-fast: false
       matrix:
@@ -187,14 +195,10 @@ jobs:
           path: outputs/debian
       - name: Install and exercise packages in clean Debian as a separate user
         if: matrix.baseline == '0.2.13'
-        env:
-          AUGMENTOR_CONTAINER_ENGINE: docker
         run: bash scripts/debian-package-proof.sh
       - name: Stage checksum-verified public ${{ matrix.baseline }} baseline for upgrade and rollback checks
         run: python3 scripts/stage-lifecycle-baseline.py --version "${{ matrix.baseline }}"
       - name: Prove active-task refusal, upgrade, interrupted configuration, rollback and removal
-        env:
-          AUGMENTOR_CONTAINER_ENGINE: docker
         run: bash scripts/lifecycle-proof.sh
       - name: Exercise complete installer login activation and paired rollback
         if: matrix.baseline == '0.2.13'
@@ -204,7 +208,7 @@ jobs:
     needs: debian
     runs-on: ubuntu-24.04
     container:
-      image: debian@sha256:abc9cb88a5587630d7f915f47b23b0668fe250fbfc6457aa4d52b534c1bbf73f
+      image: public.ecr.aws/docker/library/debian@sha256:abc9cb88a5587630d7f915f47b23b0668fe250fbfc6457aa4d52b534c1bbf73f
       options: --init
     timeout-minutes: 20
     steps:
