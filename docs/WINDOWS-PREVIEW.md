@@ -1,13 +1,16 @@
 <!-- Copyright © 2026 Manolo Remiddi · SPDX-License-Identifier: LicenseRef-Augmentor-MIT-Resale-1.0 -->
 
-# Augmentor Agent for Windows — 0.2.13 preview
+# Augmentor Agent for Windows — 0.2.14 preview candidate
 
-Handy preview 3 includes native x64/ARM64 dictation and its bundled
-private browser/runtime. Preview 1 remains historical and does not include Handy.
-See [the source, checksums and qualification](HANDY-DOWNLOADS-2026-10-05.md).
-Physical microphone and cross-application typing acceptance remain separate.
+This guide applies to the 0.2.14 installer. Check the version before using
+these steps. For the previous release, see the [0.2.13 preview 3 guide](https://github.com/ManoloRemiddi/augmentor-agent/blob/v0.2.13-windows-preview.3/docs/WINDOWS-PREVIEW.md).
 
-### Managed runtime setup and WinError 448
+New profiles use Augmentor Harness (Pi). Handy provides dictation and the
+agent replies in text. Users with an existing DSH profile can keep using DSH.
+**Do not install this candidate over another version.** Use a clean Windows
+account for testing until a migration procedure is qualified.
+
+### Existing DSH profiles and WinError 448
 
 Windows can block the directory junction that connects the managed profile to
 the bundled packages. Retrying under the same policy may repeat the error.
@@ -18,7 +21,9 @@ Omit credentials and private configuration. The specific managed setup message
 is a source change after preview 3. Earlier builds can show a generic failure.
 
 
-Windows preview 3. Windows 11 **25H2 or later**, build 26200 or later.
+### System requirements
+
+Windows 11 **25H2 or later**, build 26200 or later.
 Choose **x64** for Intel/AMD PCs or **ARM64** for Windows on ARM.
 Find your processor type in Settings → System → About → System type.
 Windows 10 and Windows 11 24H2 are not supported by this installer.
@@ -29,7 +34,7 @@ RTX Spark hardware has not been tested; ARM64 compatibility is not hardware cert
 This preview is **unsigned**. Windows may warn about an unknown publisher or block
 it under Smart App Control or your organisation's security policy. Only download
 from [augmentoragent.com](https://augmentoragent.com/#windows-download) or the
-[official release](https://github.com/ManoloRemiddi/augmentor-agent/releases/tag/v0.2.13-windows-preview.3).
+[official release](https://github.com/ManoloRemiddi/augmentor-agent/releases).
 If SmartScreen offers **More info → Run anyway**, proceeding is your decision after
 checking the source and checksum. If Windows policy blocks it, wait for a signed
 release. Do not turn off Defender, Smart App Control or organisational protections.
@@ -37,15 +42,18 @@ release. Do not turn off Defender, Smart App Control or organisational protectio
 ## Install and connect
 
 1. Download the installer matching your System type and open it. Install as your
-   normal Windows user. Python, Node, PowerShell, DSH and required plugins are
+   normal Windows user. Python, Node, PowerShell, Pi, DSH and required plugins are
    bundled; no separate developer tools or system runtime installation is needed.
 2. Leave **Open Augmentor** selected when installation finishes. Afterwards open
    **Augmentor Agent** from the Start menu. There is one installed application.
    Login startup is optional in the installer.
-3. Open the three-dot menu → **Agent setup** → **Install and start DSH**. After it
-   starts, choose **Add or change model**. Enter your own provider, API key and
-   model, or a compatible model server connection. Accounts, credentials and model
-   weights are not included; paid providers may charge for usage.
+3. In Settings, choose **Connect a model**. Enter the OpenAI-compatible
+   endpoint URL, exact model ID and token limits from your provider or local
+   server. Enter an API key if required. Review the permission mode, choose
+   **Check connection**, then **Save and use model**. Other provider formats
+   are available in **Models & providers**. If the menu says **Agent setup**,
+   you are using DSH. You can keep that connection. Model weights and paid
+   provider access are separate.
 4. Send a short message and confirm you receive an answer. Close and reopen the
    desktop to check that your conversation is preserved.
 5. To add Browser, choose **Browser setup** and select the installed Chromium-based
@@ -76,20 +84,13 @@ applications may restrict input from an ordinary-user application.
 
 ## Preview limits and updates
 
-The preview focuses on the shared desktop, DSH setup/chat and Chromium companion.
-Native x64 and ARM64 builds and installed development candidates have automated
-Windows runner evidence. **Physical PC acceptance starts with this public download**;
-we do not claim RTX Spark testing, every browser/provider, or complete OS parity.
-
-Automatic update notifications and one-click updates are **not enabled**. Do not
-install a different build over this one, including preview 3 over either preview 1 or preview 2:
-manual upgrades are not implemented. Future releases must supply a supported upgrade procedure. To repair
+Automatic updates and cross-version installation are unavailable. To repair
 this exact build, first finish active tasks, turn off System dictation in Settings,
 and close all Augmentor windows/browser work, then use Installed apps → Augmentor Agent → Modify or rerun this same installer.
 Do not delete conversations or settings to bypass a refused repair.
 
-Local voice and memory engine provisioning, desktop automation, Pi and Codex
-integration are not qualified for Windows. Handy dictation is bundled with its native runtime; physical transcription
+Local memory engine provisioning, desktop automation and Codex integration
+remain unqualified on Windows. Handy dictation is bundled. Physical transcription
 acceptance is separate from the automated lifecycle checks. The source contains
 other shared controls and adapters whose presence does not establish readiness.
 No account from the developer's machines is included.

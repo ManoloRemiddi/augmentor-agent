@@ -2,19 +2,15 @@
 
 # Debian packages: development preview
 
-These packages are an implementation milestone, not a public supported release.
-The [agent handoff](AGENT-HANDOFF.md) records the current qualified implementation
-and the independent beta/public distribution gates. The first release targets Linux with [DSH setup](DSH-SETUP.md) and shared
-[automatic Hindsight memory](DUAL-MEMORY.md). Fresh desktop profiles default to DSH and offer
-connection setup. Pi supports the subset in the feature matrix and retains its own regression and
-package checks. macOS qualification is tracked separately in the release ledger. Linux includes a bounded
-[desktop control preview](DESKTOP-CONTROL.md).
+The 0.2.14 candidate targets Debian 13 amd64. New profiles use Augmentor
+Harness (Pi). Existing DSH users keep their selection. The Desktop and
+Browser offer Handy dictation and text replies. See the [agent handoff](AGENT-HANDOFF.md)
+for release gates and [desktop control](DESKTOP-CONTROL.md) for platform limits.
 
 ## Components
 
 - `augmentor-runtime`: shared services, DSH adapters, the Chromium native companion
-  and application code. Existing Pi runtime code is retained but is not the
-  first-release qualification target. Includes a hash-pinned Node executable and locked npm
+  and application code. It includes the Pi runtime, a hash-pinned Node executable and locked npm
   dependencies. Requires Python and the declared system C/C++ libraries, not
   system Node/npm or Qt. Registers the host for conventional Chrome/Chromium.
 - `augmentor-desktop`: launcher, application-menu entry and desktop dependencies.
@@ -23,8 +19,7 @@ installed, replaceable PySide6/Qt libraries.
 
 Application code resides in `/usr/lib/augmentor`. It is read-only to an ordinary
 user; configuration, prompts, conversations and logs remain in user directories.
-The existing `augmentor-pi` user-state names remain compatible. The current
-`0.2.9` package version is a preview build from this branch, not a public release.
+The existing `augmentor-pi` user-state names remain compatible. This candidate is still under test.
 
 The packaged desktop uses `com.augmentor.Agent.desktop`. In KDE, save a show/hide
 key in **Settings** to create its user launcher entries and activate the binding.
@@ -76,7 +71,7 @@ cleanup. Neither container proof is a full desktop VM certification.
 Install both local files through the distribution's package installer, or:
 
 ```sh
-sudo apt install --reinstall ./augmentor-runtime_0.2.9_amd64.deb ./augmentor-desktop_0.2.9_amd64.deb
+sudo apt install --reinstall ./augmentor-runtime_0.2.14_amd64.deb ./augmentor-desktop_0.2.14_amd64.deb
 ```
 
 For browser-only use, install the runtime package alone. The extension still needs
@@ -86,6 +81,46 @@ user-level native-host registrations can override the new system registration;
 use `augmentor-maintenance migrate` to migrate recognized registrations after
 closing old components. Differing registrations are reported for review.
 The package build/proof does not install or replace the developer's live app.
+
+### Existing 0.2.13 complete preview 3 installations
+
+The complete installer created a separate desktop selection for login and
+shortcuts. Replacing the two Debian packages leaves that selection unchanged.
+Keep the original verified 0.2.13 packages and back up your profile first.
+Finish work and close Augmentor windows before updating. For this migration
+the existing DSH service must be reachable during activation.
+
+After installing both matching packages, run these steps as the original
+desktop user, only for the standard complete installer paths shown here.
+Stop if any step fails.
+
+```sh
+(
+  set -eu
+  app=/usr/lib/augmentor
+  deploy="$app/scripts/desktop-deployment.py"
+  data="$HOME/.local/share/augmentor"
+  revision=$(python3 -c 'import json;print(json.load(open("/usr/lib/augmentor/release.json"))["source"]["commit"])')
+  staged=$(python3 -B "$deploy" stage "$app" --source-ref "$revision" \
+    --python "$data/python/bin/python" --node "$app/node/bin/node")
+  python3 -B "$deploy" activate "$staged"
+  python3 -B "$deploy" status
+)
+```
+
+Check that the selected version is 0.2.14 before reopening. To undo a
+successful activation, close the app and restore **both** original 0.2.13
+packages together. With the original DSH service available, run
+`python3 -B /usr/lib/augmentor/scripts/desktop-deployment.py rollback`
+as the desktop user and check `status` again. The desktop refuses to switch
+back while the system runtime is still on 0.2.14. If activation failed before
+the selection changed, restore the matching packages and check the selection
+without rolling it back a second time.
+
+Maintainers can run `bash scripts/prove-complete-migration.sh` after building
+the packages. The disposable Debian proof checks the original bundle hash,
+starts a local DSH service, and verifies the selection and configuration
+after upgrade and downgrade. It does not simulate a graphical login.
 
 ## Licenses and library replacement
 
