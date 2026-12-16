@@ -23,6 +23,7 @@ from PySide6.QtGui import QKeySequence
 from PySide6.QtTest import QTest
 from augmentor_linux.shortcuts import COMPONENT,ACTION,call,save_shortcut
 from augmentor_linux.pi_client import socket_path
+from augmentor_linux.preferences import Preferences
 sys.path.insert(0,str(APP/'scripts'))
 from maintenance import ui_call
 
@@ -55,6 +56,13 @@ try:
     daemon=subprocess.Popen(['/usr/lib/x86_64-linux-gnu/libexec/kglobalacceld'],stdin=subprocess.DEVNULL)
     until(shortcuts_ready)
     assert not windows()
+    # The separate first-run proof exercises the fresh AH default. Here a
+    # saved DSH selection must survive KDE activation and daemon restarts.
+    preferences=Preferences()
+    assert preferences.values['harness']=='ah'
+    preferences.values['harness']='dsh'
+    preferences.save()
+    assert Preferences().values['harness']=='dsh'
     save_shortcut(QKeySequence('Ctrl+Alt+J'))
     press();until(lambda:len(windows())==1)
     wid=windows()[0];pid=int(subprocess.check_output(['xdotool','getwindowpid',wid],text=True))
