@@ -13,7 +13,7 @@ from platform_adapters.paths import private_directory
 class SharedProfileLeaseTests(unittest.TestCase):
     def setUp(self):
         self.tmp=tempfile.TemporaryDirectory();self.addCleanup(self.tmp.cleanup)
-        self.base=private_directory(Path(self.tmp.name));self.data=self.base/'data'
+        self.base=private_directory(Path(self.tmp.name)/'private');self.data=self.base/'data'
     def test_component_kinds_share_lifetime_but_not_duplicate_writers(self):
         prompts=SharedProfile(self.data,'prompts');self.addCleanup(prompts.close)
         memory=SharedProfile(self.data,'memory');self.addCleanup(memory.close)
