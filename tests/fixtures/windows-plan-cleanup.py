@@ -49,6 +49,20 @@ if len(sys.argv) == 4 and sys.argv[3] == '--prepare':
             break
         except FileNotFoundError:
             if time.monotonic() >= deadline:
+                # The companion is detached. Report only the synthetic hosted
+                # fixture's exception type and source locations, never its data.
+                if os.getenv('GITHUB_ACTIONS') == 'true' and os.getenv('RUNNER_ENVIRONMENT') == 'github-hosted':
+                    import re
+                    from windows_supervisor import request
+                    status = request('status', root=ROOT)
+                    print('Fixture memory status:', status.get('companions', {}).get('memory'), file=sys.stderr)
+                    log = runtime/'supervisor/memory.log'
+                    if log.is_file():
+                        for line in log.read_text(encoding='utf-8',errors='replace').splitlines()[-32:]:
+                            frame = re.match(r'^  File .*?([a-zA-Z0-9_]+[.]py)", line ([0-9]+)', line)
+                            error = re.match(r'^([a-zA-Z0-9_.]+(?:Error|Exception)):(?: \[(WinError [0-9]+)\])?', line)
+                            if frame or error:
+                                print('Fixture memory:', *(frame or error).groups(), file=sys.stderr)
                 raise
             time.sleep(.02)  # Read-only discovery only; the start is never resent.
     print(json.dumps({'privateMemoryPrepared': True}))
