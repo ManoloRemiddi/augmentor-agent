@@ -9,7 +9,7 @@ import {streamSessionLogZip,type SessionLogZipEntry} from '../vendor/dsh-session
 const CHUNK=64*1024,MAX_ENTRY=0xffffffff,MAX_FILES=65534,MAX_RECORD=64*1024*1024;
 // ZIP32 leaves space for compression overhead, headers and the verified manifest.
 export const ARCHIVE_LIMITS={bytes:3*1024*1024*1024,pathBytes:8*1024*1024,informationBytes:1024*1024,manifestBytes:32*1024*1024,files:MAX_FILES};
-type Identity={dev:number;ino:number};
+type Identity={dev:bigint;ino:bigint};
 export interface ArchiveFileSource {
   /** Caller-owned explicit root and file. This module never walks a directory. */
   root:string;file:string;path:string;
@@ -38,19 +38,20 @@ async function checkedPath(root:string,file:string){
   // A canonical root may have been configured through a symlink; no selected
   // descendant can redirect a known log/object to a different source.
   const parts=rel.split(/[\\/]/);let current=canonical;
-  const rootStat=await lstat(canonical);if(!rootStat.isDirectory()||rootStat.isSymbolicLink())throw Error('Archive source root is invalid.');
+  const rootStat=await lstat(canonical,{bigint:true});if(!rootStat.isDirectory()||rootStat.isSymbolicLink())throw Error('Archive source root is invalid.');
   for(let n=0;n<parts.length;n++){
-    current=join(current,parts[n]!);const stat=await lstat(current);
+    current=join(current,parts[n]!);const stat=await lstat(current,{bigint:true});
     if(stat.isSymbolicLink()||(n<parts.length-1?!stat.isDirectory():!stat.isFile()))throw Error('Archive source must be a regular file without redirected parents.');
   }
-  return {canonical,file:current,rootIdentity:rootStat,identity:await lstat(current)};
+  return {canonical,file:current,rootIdentity:rootStat,identity:await lstat(current,{bigint:true})};
 }
 async function openSource(root:string,file:string){
   const before=await checkedPath(root,file),fd=await open(before.file,constants.O_RDONLY|(constants.O_NOFOLLOW??0)|(constants.O_NONBLOCK??0));
   try{
-    const opened=await fd.stat(),after=await checkedPath(root,file);
-    if(!opened.isFile()||!same(opened,before.identity)||!same(opened,after.identity)||!same(before.rootIdentity,after.rootIdentity)||process.getuid&&opened.uid!==process.getuid())throw Error('Archive source identity changed or is not owned by this user.');
-    return {fd,size:opened.size,async check(){const now=await checkedPath(root,file),stat=await fd.stat();if(!same(now.rootIdentity,before.rootIdentity)||!same(now.identity,opened)||!same(stat,opened)||stat.size<opened.size)throw Error('Archive source changed while taking its snapshot.');}};
+    const opened=await fd.stat({bigint:true}),after=await checkedPath(root,file);
+    if(!opened.isFile()||!same(opened,before.identity)||!same(opened,after.identity)||!same(before.rootIdentity,after.rootIdentity)||process.getuid&&opened.uid!==BigInt(process.getuid()))throw Error('Archive source identity changed or is not owned by this user.');
+    if(opened.size>BigInt(Number.MAX_SAFE_INTEGER))throw Error('Archive source size is not representable.');
+    return {fd,size:Number(opened.size),async check(){const now=await checkedPath(root,file),stat=await fd.stat({bigint:true});if(!same(now.rootIdentity,before.rootIdentity)||!same(now.identity,opened)||!same(stat,opened)||stat.size<opened.size)throw Error('Archive source changed while taking its snapshot.');}};
   }catch(error){await fd.close();throw error;}
 }
 async function writeAll(fd:FileHandle,data:Uint8Array){let offset=0;while(offset<data.byteLength){const {bytesWritten}=await fd.write(data,offset,data.byteLength-offset);if(bytesWritten===0)throw Error('Archive snapshot write made no progress.');offset+=bytesWritten;}}
@@ -83,7 +84,7 @@ export class ArchiveSnapshot {
   readonly settled=new Promise<void>(resolve=>{this.finish=resolve;});
   private constructor(readonly directory:string,private identity:Identity,private information:unknown){}
   static async capture(sources:AsyncIterable<ArchiveSource>|Iterable<ArchiveSource>,information:unknown,signal=new AbortController().signal,parent=tmpdir(),options:ArchiveSnapshotOptions={}){
-    signal.throwIfAborted();const info=structuredClone(information),encoded=JSON.stringify(info);if(encoded===undefined||Buffer.byteLength(encoded)>ARCHIVE_LIMITS.informationBytes)throw Error('Archive information must be bounded JSON.');const directory=await mkdtemp(join(parent,'augmentor-session-export-'));await chmod(directory,0o700);const result=new ArchiveSnapshot(directory,await lstat(directory),info);
+    signal.throwIfAborted();const info=structuredClone(information),encoded=JSON.stringify(info);if(encoded===undefined||Buffer.byteLength(encoded)>ARCHIVE_LIMITS.informationBytes)throw Error('Archive information must be bounded JSON.');const directory=await mkdtemp(join(parent,'augmentor-session-export-'));await chmod(directory,0o700);const result=new ArchiveSnapshot(directory,await lstat(directory,{bigint:true}),info);
     try{
       const names=new Set<string>();let pathBytes=0;
       for await(const source of sources){
@@ -143,7 +144,7 @@ export class ArchiveSnapshot {
   }
   private async cleanup(){
     if(this.disposed)return;this.disposed=true;
-    try{const stat=await lstat(this.directory);if(!stat.isDirectory()||stat.isSymbolicLink()||!same(stat,this.identity))throw Error('Archive scratch identity changed; its replacement was preserved.');await rm(this.directory,{recursive:true});}
+    try{const stat=await lstat(this.directory,{bigint:true});if(!stat.isDirectory()||stat.isSymbolicLink()||!same(stat,this.identity))throw Error('Archive scratch identity changed; its replacement was preserved.');await rm(this.directory,{recursive:true});}
     catch(error){this.cleanupError=error;throw new ArchiveScratchError(error instanceof Error?error.message:'Private archive cleanup failed.');}finally{if(!this.used)this.finish();}
   }
   async close(){

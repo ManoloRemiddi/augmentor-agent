@@ -14,7 +14,7 @@ os.environ.pop('AUGMENTOR_TOUCH_MODE', None)
 from augmentor_linux import window as desktop
 from PySide6.QtGui import QImage,QPainter
 from PySide6.QtCore import Qt
-spec=importlib.util.spec_from_file_location('augmentor_touch_adapter',ROOT/'apps/native/augmentor_linux/touch.py')
+spec=importlib.util.spec_from_file_location('augmentor_linux.augmentor_touch_adapter',ROOT/'apps/native/augmentor_linux/touch.py')
 touch=importlib.util.module_from_spec(spec);spec.loader.exec_module(touch)
 OriginalWindow=desktop.Window
 OriginalTranscript=desktop.Transcript

@@ -141,3 +141,17 @@ harness to inspect task state; do not resend an unknown-outcome task.
 
 See [the updated plan](../../docs/MOBILE-REMOTE-PLAN.md) and
 [validation record](../../docs/MOBILE-REMOTE-VALIDATION.md).
+
+### Desktop 0.2.14 compatibility
+
+The Debian Desktop preview does not include this separate Remote supervisor.
+Build Remote from the corresponding source and use the selected Desktop
+runtime as described above. The touch adapter imports the Desktop's UI
+scaling helper. The runner must load that adapter in the `augmentor_linux`
+package context. A standalone module import prevents the mobile window
+from opening even if the web bridge starts. The regression test is
+`tests/test_mobile_native_runner.py`.
+
+The corrected runner was tested with the 0.2.14 Desktop on Linux. The
+mobile Qt client reported a ready model after login. A local connection
+also completed pairing, display negotiation and logout.

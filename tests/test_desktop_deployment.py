@@ -90,6 +90,38 @@ class DeploymentTests(unittest.TestCase):
         self.assertEqual(self.tool.read(self.tool.DATA/'desktop.previous.json'),updated)
         self.assertTrue(release.exists())
 
+    def test_missing_inventory_blocks_upgrade_even_if_runtime_imports(self):
+        old = self.stage()
+        selected = self.tool.activate(old)
+        new = self.stage()
+        (old/self.tool.MANIFEST).unlink()
+        with self.assertRaisesRegex(ValueError, 'manifest is missing'):
+            self.tool.activate(new)
+        self.assertEqual(self.tool.read(self.tool.DATA/'desktop.json'), selected)
+
+    def test_rollback_rechecks_previous_after_connected_probe(self):
+        old = self.stage()
+        self.tool.activate(old)
+        current = self.tool.activate(self.stage())
+        def change(*args, **kwargs):
+            (old/'config/agent-persona.md').write_text('changed')
+        self.mock_check.side_effect = change
+        with self.assertRaisesRegex(ValueError, 'changed after staging'):
+            self.tool.rollback()
+        self.assertEqual(self.tool.read(self.tool.DATA/'desktop.json'), current)
+
+    def test_rollback_preserves_later_conversation_and_settings(self):
+        old = self.tool.activate(self.stage())
+        state = self.tool.DATA/'profile'
+        state.mkdir()
+        (state/'settings.json').write_text('{"speech":false}')
+        new = self.tool.activate(self.stage())
+        (state/'conversation.jsonl').write_text('{"turn":2}')
+        self.assertEqual(self.tool.rollback(), old)
+        self.assertEqual(self.tool.rollback(), new)
+        self.assertEqual((state/'conversation.jsonl').read_text(), '{"turn":2}')
+        self.assertEqual((state/'settings.json').read_text(), '{"speech":false}')
+
     def test_changed_release_cannot_replace_working_selection(self):
         release=self.stage();(release/'apps/native/augmentor_linux/window.py').write_text('broken')
         with self.assertRaisesRegex(ValueError,'changed after staging'):self.tool.activate(release)

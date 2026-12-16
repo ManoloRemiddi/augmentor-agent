@@ -37,6 +37,53 @@ class InstalledSourceTests(unittest.TestCase):
     def open(self, raw=None, target='windows-x64'):
         return open_installed_source(self.root,self.raw if raw is None else raw,target=target)
 
+    def upgrade(self):
+        from lifecycle.update_journal import UpdateJournal
+        from lifecycle.installed_source import complete_installed_update
+        with self.open() as old:
+            source = old.identity
+        self.release.update(version='1.1.0', sourceCommit='c'*40)
+        metadata = json.dumps(self.release).encode()
+        installer = b'MZ inert new version'
+        digest = hashlib.sha256(installer).hexdigest()
+        receipt = hashlib.sha256(metadata).hexdigest().encode()
+        self.write(digest+'.exe', installer)
+        self.write(digest+'.release', receipt)
+        self.write('selected-installer', PREFIX+digest.encode()+b'\n'+receipt+b'\n')
+        directory = private_directory(self.root.parent/'updates')
+        target = dict(self.release, sha256=digest)
+        with UpdateJournal(directory, source, target) as journal:
+            for phase in ('preparing','prepared','drained','installer-ready','apply-intent'):
+                journal.advance(phase)
+        def finish(health):
+            return complete_installed_update(directory,self.root,source,target,
+                original_metadata=self.raw,installed_metadata=metadata,verify_health=health)
+        return finish, directory/'active.json'
+
+    def test_cross_version_completion_keeps_original_installer(self):
+        finish, active = self.upgrade()
+        self.assertTrue(finish(lambda record: True).is_file())
+        self.assertFalse(active.exists())
+        self.assertEqual((self.root/(self.digest+'.exe')).read_bytes(), self.installer)
+
+    def test_missing_rollback_blocks_completion_before_health(self):
+        finish, active = self.upgrade()
+        before = active.read_bytes()
+        (self.root/(self.digest+'.exe')).unlink()
+        with self.assertRaises((OSError,ValueError)):
+            finish(lambda record: self.fail('unexpected health call'))
+        self.assertEqual(active.read_bytes(), before)
+
+    def test_changed_selection_during_health_keeps_recovery_record(self):
+        finish, active = self.upgrade()
+        before = active.read_bytes()
+        def changed(record):
+            self.write('selected-installer', self.selected)
+            return True
+        with self.assertRaises(ValueError):
+            finish(changed)
+        self.assertEqual(active.read_bytes(), before)
+
     def test_exact_selection_pins_original_source_without_execution(self):
         with self.open() as source:
             self.assertEqual(source.identity,{**self.release,'sha256':self.digest})

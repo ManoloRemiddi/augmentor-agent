@@ -128,3 +128,40 @@ in public mode. Publish installers, SHA256SUMS and this guide together. Unsigned
 public preview is distinct from future signed/stable delivery. Hosted rendering is
 not a physical acceptance test; x64's hosted Server runner does not install this
 25H2-only public Setup.
+
+### Migration rehearsal on December 16
+
+In a disposable standard Windows x64 account, the development build at
+`39e69c59` (0.2.13) was uninstalled before installing the public 0.2.14 preview
+at `8dabb243`. The same procedure restored the exact prior installer. All
+514 monitored settings and data entries matched at each transition. The
+bundled managed DSH integration reopened the same conversation and added
+a deterministic reply on each build, including after rollback. Both installed
+Desktop executables rendered a preview.
+
+This covers a synthetic managed DSH profile with a loopback model. It does
+not qualify overlay installation, a separate development Harness, all 0.2.13
+distributions, startup registration, or reboot. Keep the clean-profile guidance
+above for public installations.
+
+### Existing profile check on December 16
+
+On one Windows 11 x64 system, a private 0.2.13 deployment was replaced
+with preview 1 after closing the applications, restoring a backup to a
+separate directory and checking the original installer. The uninstaller
+left one Python bytecode file under `current/python/Lib/__pycache__`.
+Setup refused the unidentified directory. A maintainer inspected and
+archived the remaining directory before retrying. If you see this error,
+keep the directory and ask for recovery assistance. Do not remove the
+application or data trees to force setup.
+
+Before first launch, only the installer selection changed among the
+previously recorded files and links. After a Windows restart, both the
+installed Desktop and a separately configured Harness continued their
+own local-model conversations. Existing archives and preferences were
+checked against the backup. This was a supervised transition on one
+specific system. The separate Harness was preserved, not installed by
+Setup. The public clean-profile guidance still applies.
+
+The installed application proof now checks that removal leaves no
+`current` directory, including empty folders and generated Python caches.
