@@ -22,6 +22,10 @@ jobs:
   handy:
     needs: source-boundary
     uses: ./.github/workflows/handy.yml
+    # Only the Linux artifact is consumed below. Mac and Windows each run
+    # their own component jobs before packaging the corresponding app.
+    with:
+      platforms: '["ubuntu-24.04"]'
   home-runtime:
     needs: source-boundary
     runs-on: ubuntu-24.04
