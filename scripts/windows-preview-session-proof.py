@@ -85,9 +85,16 @@ def main():
                 if i==89:raise
                 time.sleep(.5)
         assert adapter.product
-        from dsh.setup import current,http
+        from dsh.setup import current,http as get_json
         for name in ('augmentor','augmentor-product'):
-            assert http(current()['endpoint'],'/api/'+name)['version']==expected[phase]
+            for attempt in range(40):
+                try:
+                    actual=get_json(current()['endpoint'],'/api/'+name)['version']
+                    break
+                except OSError:
+                    if attempt==39:raise
+                    time.sleep(.25)
+            assert actual==expected[phase],(name,actual,expected[phase])
         sid='augmentor-linux-product-'+'4'*32
         if phase=='initial':
             adapter.call('session.create',dict(sessionId=sid,agentPreset='augmentor-linux-product',cwd=str(work/'workspace')))
