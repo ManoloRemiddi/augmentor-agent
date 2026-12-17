@@ -217,8 +217,8 @@ def build(output):
             copy(ROOT/'apps/mobile'/item,app/'apps/mobile'/item)
         if not (app/'apps/mobile/build/app.js').is_file():
             raise ValueError('Build Augmentor Remote with npm --prefix apps/mobile run build first.')
-        for name,source in (('LICENSE.txt','LICENSE'),('vendor/LICENSE.marked.txt','licenses/upstream/marked-12.0.2.txt')):
-            copy(ROOT/source,app/'apps/browser/extension'/name)
+        for name,license_path in (('LICENSE.txt','LICENSE'),('vendor/LICENSE.marked.txt','licenses/upstream/marked-12.0.2.txt')):
+            copy(ROOT/license_path,app/'apps/browser/extension'/name)
         # Keep the older DSH setup wizard in source for migration tests only.
         for name in ('setup-complete.py','package-complete.py','complete-install-proof.py'):
             (app/'scripts'/name).unlink(missing_ok=True)
