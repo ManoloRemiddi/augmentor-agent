@@ -60,6 +60,23 @@ class ManagedMacSetupTests(unittest.TestCase):
     def provision(self, probe=lambda *_: None):
         return managed.provision(self.root, self.state, self.request, agent=self.agent, probe=probe)
 
+    def test_launchd_applies_shared_privacy_policy_before_web_options(self):
+        self.provision()
+        overlay = self.root/'services/dsh/privacy.yml'
+        overlay.parent.mkdir(parents=True, exist_ok=True)
+        overlay.write_bytes((ROOT/'services/dsh/privacy.yml').read_bytes())
+        with patch.object(managed, 'ROOT', self.root), patch.object(sys, 'path', sys.path.copy()), \
+                patch.dict(sys.modules, {'lease': Mock()}), patch.object(os, 'execve') as execute:
+            managed.run_service(self.state)
+            _, argv, env = execute.call_args.args
+            self.assertEqual(argv[2:6], ['web', '--patch', str(overlay), '--no-open'])
+            self.assertEqual(env['DSH_TELEMETRY_DISABLED'], '1')
+            self.assertEqual(env['DSH_TELEMETRY_MODE'], 'DISABLED')
+            overlay.unlink()
+            with self.assertRaisesRegex(ValueError, 'Missing DSH privacy policy'):
+                managed.run_service(self.state)
+            execute.assert_called_once()
+
     def test_private_credentials_managed_owner_and_repeat_without_reconfiguration(self):
         self.assertTrue(self.provision()['saved'])
         self.bootstrap.assert_called_once()
