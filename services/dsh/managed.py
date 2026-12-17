@@ -2,8 +2,6 @@
 """One resumable bundled-DSH setup transaction; OS adapters own service lifetime."""
 import hashlib
 import json
-import importlib.util
-import json
 import os
 from pathlib import Path
 import socket
@@ -68,9 +66,8 @@ def initialize_voice(root, env):
 
 
 def load_complete(root):
-    spec = importlib.util.spec_from_file_location('managed_complete_setup', root/'scripts/setup-complete.py')
-    module = importlib.util.module_from_spec(spec); spec.loader.exec_module(module)
-    return module
+    from dsh import bootstrap
+    return bootstrap
 
 
 def model_configuration(root, request, *, complete=None):

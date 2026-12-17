@@ -19,8 +19,8 @@ def supervised_release(release):
     return (release.get('schema') == 'augmentor-windows-preview/1'
             and release.get('qualificationStatus') == 'public-preview'
             and release.get('customerDistribution') is True
-            and release.get('supportedHarness') == 'ah'
-            and release.get('version') == release.get('previewVersion') == '0.2.16'
+            and release.get('supportedHarness') == 'dsh'
+            and release.get('version') == release.get('previewVersion') == '0.2.17'
             and release.get('spokenReplies') is False)
 
 

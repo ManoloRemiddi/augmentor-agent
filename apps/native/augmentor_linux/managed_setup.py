@@ -39,19 +39,38 @@ WINDOWS_RUNTIME_PAYLOAD = (
 )
 
 
+LINUX_RUNTIME_PAYLOAD = (
+    ('node/bin/node', 'the bundled Node runtime'),
+    ('dsh/node_modules/@deepseek-ai/dsh/lib/bin.js', 'the DSH runtime'),
+    ('dsh/node_modules/.bin/dsh', 'the DSH launcher'),
+    ('services/dsh/privacy.yml', 'the DSH privacy policy'),
+    ('services/dsh/bootstrap.py', 'the private setup helper'),
+    ('scripts/setup-linux.py', 'the Linux setup helper'),
+)
+
+
+def supported():
+    return sys.platform in ('darwin','win32') or (
+        sys.platform == 'linux' and (ROOT/'dsh/payload.json').is_file())
+
+
 def runtime_payload(platform=None):
+    if (platform or sys.platform) == 'linux':
+        return LINUX_RUNTIME_PAYLOAD
     return WINDOWS_RUNTIME_PAYLOAD if (platform or sys.platform) == 'win32' else MAC_RUNTIME_PAYLOAD
 
 
 def guide_url():
-    return 'https://augmentoragent.com/' if sys.platform == 'win32' else 'https://augmentoragent.com/macos.html'
+    return 'https://augmentoragent.com/' if sys.platform != 'darwin' else 'https://augmentoragent.com/macos.html'
 
 
 def owner_type():
+    if sys.platform == 'linux': return 'linux-systemd'
     return 'windows-supervisor' if sys.platform == 'win32' else 'launchd'
 
 
 def setup_script():
+    if sys.platform == 'linux': return ROOT/'scripts/setup-linux.py'
     return ROOT/('scripts/setup-windows.py' if sys.platform == 'win32' else 'scripts/setup-macos.py')
 
 
@@ -68,7 +87,7 @@ def runtime_problem(resources=ROOT):
     without its bundled runtime used to fall through to the external-DSH form
     silently, which reads as a demand the user cannot meet.
     """
-    if sys.platform not in ('darwin', 'win32'):
+    if not supported():
         return ''
     missing = missing_runtime(resources)
     if not missing:
@@ -79,7 +98,7 @@ def runtime_problem(resources=ROOT):
 
 def needed():
     """First run is setup, not a failed connection to recover repeatedly."""
-    if sys.platform not in ('darwin', 'win32'):
+    if not supported():
         return False
     from .adapters.dsh import current
     return not current()
@@ -88,7 +107,7 @@ def needed():
 def available():
     from .adapters.dsh import current
     saved = current()
-    return sys.platform in ('darwin', 'win32') and not missing_runtime() and (not saved or saved.get('managed', {}).get('type') == owner_type())
+    return supported() and not missing_runtime() and (not saved or saved.get('managed', {}).get('type') == owner_type())
 
 
 STEPS = {
@@ -203,7 +222,7 @@ class ManagedSetupDialog(QDialog):
         intro.setWordWrap(True); layout.addWidget(intro)
         self.runtime_status = QLabel('1  DSH · Checking…' if self.installed else '1  DSH · Not set up yet')
         scaled(self.runtime_status).setStyleSheet('font-size:15px;font-weight:600;'); layout.addWidget(self.runtime_status)
-        runtime_note = QLabel(('Runs in the background.' if sys.platform == 'win32' else
+        runtime_note = QLabel(('Runs in the background.' if sys.platform != 'darwin' else
                               'Runs in the background and starts when you sign in to this Mac.') +
                              ' You can open its browser interface here at any time.')
         runtime_note.setWordWrap(True); layout.addWidget(runtime_note)
@@ -284,7 +303,7 @@ class ManagedSetupDialog(QDialog):
                           'Your model settings are saved. Return to chat and send a message to test the model.')
         if result.get('browserUrl'):
             if not QDesktopServices.openUrl(QUrl(result['browserUrl'])):
-                self.note.setText('The default browser could not open. Set a default browser in macOS Settings and try again.')
+                self.note.setText('The default browser could not open. Set a default browser in system settings and try again.')
         if self.operation == 'install':
             # The connection is saved only after the managed host is healthy.
             QTimer.singleShot(0, lambda: self.owner.switch_harness('dsh', reconnect=True))

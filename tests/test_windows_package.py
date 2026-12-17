@@ -47,7 +47,7 @@ class PackageTests(unittest.TestCase):
 
     def test_public_preview_requires_opt_in_and_exact_limitations(self):
         from lifecycle.payload_integrity import seal_payload
-        profile=json.loads((ROOT/'release/windows/public-preview-0.2.16.json').read_text())
+        profile=json.loads((ROOT/'release/windows/public-preview-0.2.17.json').read_text())
         (self.root/'payload-integrity.json').unlink();self.release.pop('payloadSHA256')
         self.release.update(version=profile['previewVersion'],spokenReplies=False)
         self.release.update(profile);self.write_release();self.release=seal_payload(self.root)
@@ -60,13 +60,13 @@ class PackageTests(unittest.TestCase):
     def test_public_harness_profile_is_versioned_and_explicit(self):
         from platform_adapters.windows_harness import supervised_release
         release=json.loads((ROOT/'release/product.json').read_text())
-        release.update(json.loads((ROOT/'release/windows/public-preview-0.2.16.json').read_text()))
+        release.update(json.loads((ROOT/'release/windows/public-preview-0.2.17.json').read_text()))
         self.assertTrue(supervised_release(release))
         previous=json.loads((ROOT/'release/windows/public-preview-0.2.14.json').read_text())
         self.assertFalse(supervised_release({**release,**previous}))
         self.assertFalse(supervised_release({**release,**previous,'version':previous['previewVersion']}))
         for key,value in dict(version='0.2.13',previewVersion=None,spokenReplies=True,
-                              supportedHarness='dsh',qualificationStatus='development-candidate',
+                              supportedHarness='ah',qualificationStatus='development-candidate',
                               customerDistribution=False,windowsHarness=None,schema=None).items():
             with self.subTest(key=key):
                 self.assertFalse(supervised_release({**release,key:value}))

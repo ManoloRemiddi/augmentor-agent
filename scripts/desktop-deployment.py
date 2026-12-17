@@ -118,7 +118,7 @@ def stage(source, source_ref, python=None, node=None):
     temporary.mkdir(mode=0o700)
     try:
         # Copy the runnable artifact, never an entire checkout or user data.
-        for part in ('apps', 'services', 'adapters', 'components', 'dist', 'config', 'licenses', 'scripts', 'node', 'node_modules', 'release', 'docs'):
+        for part in ('apps', 'services', 'adapters', 'components', 'dsh', 'dist', 'config', 'licenses', 'scripts', 'node', 'node_modules', 'release', 'docs'):
             if (source/part).is_dir():
                 shutil.copytree(source/part, temporary/part, symlinks=True,
                                 ignore=shutil.ignore_patterns('__pycache__', '*.pyc', '.git', '.env', 'outputs'))
@@ -155,10 +155,48 @@ def launch_helper():
     helper=importlib.util.module_from_spec(spec);spec.loader.exec_module(helper);return helper
 
 
+def coordinated(root):
+    marker = Path(root)/'release.json'
+    return marker.is_file() and read(marker).get('clientPromotion')=='linux/1'
+
+
+def promote_clients(root=None, *, reverse=False, recovery=False):
+    """Align the service and browser only while every managed caller is closed."""
+    sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'services'))
+    from lifecycle import linux_clients
+    with launch_helper().launch_lease(DATA,exclusive=True,preservation_recovery=recovery):
+        if recovery:
+            return linux_clients.recover(DATA)
+        previous = read(DATA/'desktop.json')
+        verify_selection(previous)
+        if reverse:
+            target = read(DATA/'desktop.previous.json')
+        else:
+            root = Path(root).resolve()
+            target = dict(verify(root)['deployment'])
+            if Path(target['root']) != root or root.parent != DATA/'releases':
+                raise ValueError('Select a release staged by this installation.')
+            if 'sharedProfile' in previous:
+                target['sharedProfile']=previous['sharedProfile']
+        verify_selection(target)
+        if previous==target:
+            return target
+        for key in ('dshEndpoint','dshHome','dshService','sharedProfile'):
+            if previous.get(key)!=target.get(key):
+                raise ValueError('A client upgrade cannot change the user profile or service.')
+        check(target,connected=False)
+        if read(DATA/'desktop.json')!=previous:
+            raise ValueError('Selection changed during upgrade.')
+        linux_clients.transition(DATA,previous,target,rollback=reverse)
+        return target
+
+
 def activate(root, shared_binding=None):
     # Ordinary build selection remains compatible with running readers, but
     # cannot bypass an exclusive preservation writer or its durable fence.
     if shared_binding is None:
+        if coordinated(root):
+            return promote_clients(root)
         with launch_helper().launch_lease(DATA):return _activate(root,None)
     return _activate(root,shared_binding)
 
@@ -222,6 +260,8 @@ def _activate_checked(root,config,previous,expected_bytes,final_check=lambda:Non
 
 def rollback(shared_binding=None):
     if shared_binding is None:
+        if coordinated(read(DATA/'desktop.json')['root']):
+            return promote_clients(reverse=True)
         with launch_helper().launch_lease(DATA):return _rollback(None)
     return _rollback(shared_binding)
 
@@ -281,9 +321,13 @@ def main():
     activation.add_argument('--shared-profile',type=Path,help='Private cold binding manifest; all old callers must already be stopped.')
     rollback_parser=commands.add_parser('rollback');rollback_parser.add_argument('--shared-profile',type=Path,help='Private cold reverse binding manifest when restoring different shared paths.')
     commands.add_parser('status')
+    commands.add_parser('recover-clients', help='Undo an interrupted client promotion under the exclusive launch gate.')
     args = parser.parse_args()
     if args.command == 'status': print(json.dumps(status(), indent=2)); return
     with locked():
+        if args.command == 'recover-clients':
+            promote_clients(recovery=True)
+            return
         if args.command == 'stage':
             print(stage(args.root, args.source_ref, args.python, args.node)); return
         result = activate(args.root,args.shared_profile) if args.command == 'activate' else rollback(args.shared_profile)

@@ -20,7 +20,7 @@ import { Pending } from './wire.mjs'
 import { diagnosticFrame } from './diagnostics.mjs'
 
 export const HOST = 'com.augmentor.agent'
-export function storedHarness(saved){
+export function storedHarness(saved, defaultHarness='dsh'){
   // Preserve a retired selection until the user chooses a supported engine.
   // Never interpret an old engine's session/model keys as another engine's data.
   const choice=saved['augmentor-harness']
@@ -30,7 +30,10 @@ export function storedHarness(saved){
   if(typeof session==='string'&&session.trim())return 'dsh'
   if(typeof selection?.provider==='string'&&selection.provider.trim()&&
      typeof selection.model==='string'&&selection.model.trim())return 'dsh'
-  return 'ah'
+  for(const name of ['ah','pi','codex']){
+    if(saved[SESSION_STORAGE_KEY+'-'+name]||saved[MODEL_STORAGE_KEY+'-'+name])return name
+  }
+  return defaultHarness
 }
 
 // The model the sidecar runs on: a {provider, model} pair from the DSH app's

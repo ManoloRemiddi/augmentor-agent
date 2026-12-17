@@ -2,6 +2,7 @@
 # Copyright © 2026 Manolo Remiddi · SPDX-License-Identifier: LicenseRef-Augmentor-MIT-Resale-1.0
 """Prepare this user's Augmentor for package update or removal; preserve all data."""
 import argparse
+from contextlib import nullcontext
 import hashlib
 import json
 import os
@@ -16,6 +17,8 @@ import uuid
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT/'apps/native'))
+sys.path.insert(0,str(ROOT/'services'))
+from lifecycle.linux_browser import browser_processes, drain_browser
 from augmentor_linux.pi_client import Connection, socket_path
 
 
@@ -107,32 +110,22 @@ def desktop_call(method):
         return response['result']
 
 
-def browser_processes():
-    result=[]
-    for path in Path('/proc').iterdir():
-        if not path.name.isdigit():continue
-        try:
-            if path.stat().st_uid!=os.getuid():continue
-            args=(path/'cmdline').read_bytes().split(b'\0')
-            if any(arg==str(ROOT/'apps/browser'/name).encode() for arg in args for name in ('native-host.mjs','pi-bridge.mjs','codex-bridge.mjs','pipe.mjs')):
-                result.append(int(path.name))
-        except FileNotFoundError:pass
-    return result
-
-
 def prepare(component):
+    managed_dsh = None
     if component=='all':
         sys.path.insert(0,str(ROOT/'services'))
         from dsh.setup import current,http
         configuration=current()
-        if configuration:
+        if sys.platform=='linux' and configuration and configuration.get('managed',{}).get('type')=='linux-systemd':
+            import runpy
+            managed_dsh = runpy.run_path(str(ROOT/'scripts/setup-linux.py'))
+            managed_dsh['saved_owner'](configuration)
+        elif configuration:
             try:status=http(configuration['endpoint'],'/api/augmentor-product')
             except (OSError,ValueError):status=None
             if status and status.get('protocol')=='augmentor-dsh/1':
                 raise RuntimeError('Close the connected DSH host before updating Augmentor. No tasks were cancelled.')
     # Check every connected execution owner before closing anything.
-    if component=='all' and browser_processes():
-        raise RuntimeError('Disconnect Augmentor in the browser and let its active task finish before preparing maintenance.')
     desktop=desktop_call('status')
     if desktop and (desktop.get('active') or desktop.get('busy')):raise RuntimeError('Stop desktop control before preparing maintenance. Nothing was cancelled.')
     ui=ui_call('maintenance.status')
@@ -172,6 +165,8 @@ def prepare(component):
             if not ui_call('maintenance.close').get('accepted'):
                 raise RuntimeError('The app became busy. Nothing was cancelled.')
             wait_exit(ui['pid'],start)
+        if managed_dsh:
+            managed_dsh['drain_saved'](configuration)
         for connection,status in runtimes:
             start=identity(status['pid']);connection.call('host.shutdown')
             if connection in prepared:prepared.remove(connection)
@@ -334,16 +329,18 @@ def main():
             else:print(value,end='')
             return
         if args.action=='status':
-            print(json.dumps({'ui':ui_call('maintenance.status'),'browserProcesses':browser_processes(),'prompts':prompt_call(),'memory':memory_call(),'desktop':desktop_call('status')}));return
+            print(json.dumps({'ui':ui_call('maintenance.status'),'browserProcesses':browser_processes(ROOT),'prompts':prompt_call(),'memory':memory_call(),'desktop':desktop_call('status')}));return
         if args.remove or args.action=='migrate':owned_integrations(args.component) # Conflict check before stopping.
-        prepare(args.component)
-        destination=backup(args.component=='all')
+        barrier = drain_browser(ROOT) if sys.platform=='linux' and args.component=='all' else nullcontext()
+        with barrier:
+            prepare(args.component)
+            destination=backup(args.component=='all')
         if args.action=='migrate':
             if args.component!='all':raise RuntimeError('Migration requires all components to be idle.')
             print(json.dumps({'migrated':migrate_integrations(destination),'backup':str(destination)}));return
         removed=remove_integrations(args.component,destination) if args.remove else []
         print(json.dumps({'prepared':True,'backup':str(destination),'removedIntegrations':removed,'dataPreserved':True}))
-    except (OSError,RuntimeError) as error:
+    except (OSError,RuntimeError,ValueError) as error:
         raise SystemExit(str(error))
 
 

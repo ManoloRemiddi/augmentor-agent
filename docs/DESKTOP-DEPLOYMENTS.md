@@ -1,5 +1,38 @@
 <!-- Copyright © 2026 Manolo Remiddi · SPDX-License-Identifier: LicenseRef-Augmentor-MIT-Resale-1.0 -->
 
+## 0.2.17 preview qualification
+
+New bundled Linux and Windows profiles use DSH. Existing choices take priority.
+See [upgrade checks](DESKTOP-DEPLOYMENTS.md#linux-package-and-client-checks)
+and the [Windows preview procedure](WINDOWS-PREVIEW.md). Earlier records below
+describe earlier builds.
+
+
+### Linux package and client checks
+
+Finish active work, back up the profile and run `augmentor-maintenance prepare`
+as your desktop user. The new native host asks Browser to disconnect when idle.
+With older hosts, close the extension and its browser before preparing the
+upgrade. Stop a separately administered DSH service yourself. A busy client
+blocks maintenance. Install the matching runtime and desktop packages together.
+
+For a separate staged Desktop selection, use `/usr/bin/augmentor-update` from
+the new runtime to stage and activate the verified release with clients closed.
+Use the exact commit from the installed release metadata. Check `status`.
+The selection updates recognized extension files, external DSH bindings and
+Remote service pins. Custom files require review. Reload the unpacked extension
+and restart Remote if previously enabled. Confirm Browser and product versions
+and reopen a saved conversation before accepting the change.
+
+Keep both releases and the private client backup. To reverse an upgrade, stop
+clients, restore the previous package pair, then run the **retained newer**
+`scripts/desktop-deployment.py rollback` with Python 3 to restore the previous
+selection and bindings. After interrupted client promotion, run
+`recover-clients` with that same helper before retrying. Never remove the
+preservation marker manually. Direct package-only installs have no staged
+selection to change.
+
+
 [Browser code publication](HARNESS-BROWSER-CODE-PUBLICATION.md) now binds the small
 extension code folder to client transaction **schema 4**, with exact atomic reverse
 and forward-only finalization. **167 Python** pass, including 23 Browser cases and

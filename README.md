@@ -8,15 +8,14 @@ and support DSH and Pi. Linux, macOS and Windows share the application source. T
 installation and feature limits.
 This repository maintains both interfaces and their harness adapters.
 
-On the 0.2.16 candidate, new profiles use Augmentor Harness (Pi).
+New Linux and Windows profiles use DSH in the 0.2.17 packages. Saved engine selections take priority.
 Existing DSH users can keep their setup. The [Mac installation guide](docs/MACOS-PREVIEW.html)
 covers Apple silicon, first-launch approval and manual browser setup.
 For published versions and checksums, see [Releases](https://github.com/ManoloRemiddi/augmentor-agent/releases).
 
 Augmentor is currently a **development preview**. The release manifest is
 [release/product.json](release/product.json). The Linux packages bundle the tested
-Pi runtime; users connect their own model endpoint and credentials. DSH integration
-is optional and retains the limitations in the [feature matrix](docs/FEATURE-MATRIX.md).
+DSH and Pi runtimes. Users connect their own model endpoint and credentials. DSH retains the limitations in the [feature matrix](docs/FEATURE-MATRIX.md).
 
 ## One active application repository
 
@@ -48,7 +47,7 @@ cd augmentor-agent
 
 ## Install and use
 
-For the 0.2.16 candidate on Debian 13 amd64, use the matching
+For the 0.2.17 candidate on Debian 13 amd64, use the matching
 [Debian packages and Browser extension](docs/LINUX-PACKAGES.md). The same
 guide covers migration from the [legacy complete installer](docs/COMPLETE-INSTALL.md)
 and paired rollback. For new setups see the
@@ -88,7 +87,7 @@ distro coverage, macOS/Windows backends and public browser/OS downloads.
 ## Desktop features
 
 Use Handy to dictate prompts. The agent replies in text. Spoken replies and
-hands-free conversation are paused in the 0.2.16 candidate.
+hands-free conversation are paused in the 0.2.17 candidate.
 
 Other accumulated work includes [skins and appearance](docs/SKINS.md),
 [second-window behavior](docs/SECOND-WINDOW.md), configurable shortcuts,

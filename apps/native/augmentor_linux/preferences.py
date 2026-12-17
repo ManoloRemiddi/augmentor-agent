@@ -6,9 +6,19 @@ import os
 from pathlib import Path
 import tempfile
 import stat
+import sys
 
 DEFAULTS = {'expand_thinking': True, 'ui_scale': 100, 'resonant_voice': True, 'voice_mode': 'manual', 'voice_pause_ms': 800, 'theme': 'dark', 'hue': 190, 'brightness': 0, 'accent_hue': 160,
             'accent_brightness': 0, 'saturation': 48, 'opacity': 85, 'animation': True, 'effect': 'plasma', 'background': 'none', 'background_image': '', 'skin_name': 'Custom', 'custom_skins': [], 'flares': True, 'pinned': True, 'placement': {}, 'harness':'ah','format_colours':{}}
+
+
+def bundled_dsh_default(root, platform):
+    # Source, workspace and unbundled installations retain their own setup.
+    if platform not in ('linux', 'win32') or os.environ.get('AUGMENTOR_AH_CONNECTION'):
+        return False
+    if not (root/'dsh/payload.json').is_file():
+        return False
+    return (root/'scripts'/('setup-linux.py' if platform == 'linux' else 'setup-windows.py')).is_file()
 
 
 def legacy_dsh_configured():
@@ -55,7 +65,9 @@ class Preferences:
                         self.values[key] = value
             except (OSError, ValueError, TypeError):
                 pass
-            if not selected and legacy_dsh_configured():
+            fresh = not os.path.lexists(base_path if fresh_secondary else self.path)
+            if not selected and (legacy_dsh_configured() or
+                    fresh and bundled_dsh_default(Path(__file__).resolve().parents[3], sys.platform)):
                 self.values['harness']='dsh'
         if fresh_secondary:
             self.values["placement"] = {}

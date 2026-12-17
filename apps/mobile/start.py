@@ -101,7 +101,7 @@ def run():
         try:
             with socket.create_connection(('127.0.0.1',vnc_port),timeout=.2):break
         except OSError:time.sleep(.1)
-    spawn('bridge',['node',str(ROOT/'apps/mobile/server.mjs')])
+    spawn('bridge',[selected.get('node','node'),str(ROOT/'apps/mobile/server.mjs')])
     print('Original Desktop preview: http://127.0.0.1:8765\nPairing key: '+str(state/'pairing-key'),flush=True)
     while all(child.poll() is None for child in children):time.sleep(.5)
     raise SystemExit('Remote component stopped: '+str([(p.component,p.poll()) for p in children])+'; logs: '+str(state))

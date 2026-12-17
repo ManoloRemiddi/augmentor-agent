@@ -51,7 +51,7 @@ def main():
     with winreg.OpenKey(winreg.HKEY_LOCAL_MACHINE, r'SOFTWARE\Microsoft\Windows NT\CurrentVersion') as key:
         build = int(winreg.QueryValueEx(key, 'CurrentBuildNumber')[0])
     report = json.loads((OUT/'package/package.json').read_text(encoding='utf-8'))
-    profile = json.loads((ROOT/'release/windows/public-preview-0.2.16.json').read_text(encoding='utf-8'))
+    profile = json.loads((ROOT/'release/windows/public-preview-0.2.17.json').read_text(encoding='utf-8'))
     release = report['release']
     version = profile['previewVersion']
     installer = OUT/'package'/f'Augmentor-{version}-windows-{arch}-preview.exe'
@@ -102,13 +102,33 @@ def main():
     subprocess.run([sys.executable, '-I', '-B', str(ROOT/'scripts/windows-preview-health.py'),
                     '--root', str(current), '--out', str(OUT/'installer/installed-health.json')],
                    check=True, timeout=300)
-    with winreg.OpenKey(winreg.HKEY_CURRENT_USER, uninstall, 0, winreg.KEY_READ | winreg.KEY_WOW64_64KEY) as key:
-        removal = command_executable(winreg.QueryValueEx(key, 'UninstallString')[0])
-    if not removal.resolve(strict=True).is_relative_to(install.resolve(strict=True)):
-        raise ValueError('Unexpected removal path.')
-    if run(removal, OUT/'installer/preview-remove.log'):
-        raise RuntimeError('Preview removal failed.')
-    absent(after=True)
+    def session(phase):
+        subprocess.run([current/'python/python.exe', '-I', '-Xutf8', '-B',
+                        ROOT/'scripts/windows-preview-session-proof.py',phase],
+                       check=True,timeout=300)
+    def remove(phase):
+        with winreg.OpenKey(winreg.HKEY_CURRENT_USER, uninstall, 0, winreg.KEY_READ | winreg.KEY_WOW64_64KEY) as key:
+            removal = command_executable(winreg.QueryValueEx(key, 'UninstallString')[0])
+        if not removal.resolve(strict=True).is_relative_to(install.resolve(strict=True)):
+            raise ValueError('Unexpected removal path.')
+        if run(removal, OUT/'installer'/('preview-remove-'+phase+'.log')):
+            raise RuntimeError('Preview removal failed.')
+        absent(after=True)
+    session('clean')
+    remove('clean')
+    # Never install over an existing preview. The normal uninstaller retains user data.
+    from urllib.request import urlretrieve
+    prior=OUT/'installer'/f'Augmentor-0.2.16-windows-{arch}-preview.exe'
+    urlretrieve('https://github.com/ManoloRemiddi/augmentor-agent/releases/download/'
+                'v0.2.16-preview.1/'+prior.name, prior)
+    pinned={'x64':'a23b5ed357d24c8f740d75bef9307a9a051a747de1e16c2d1a8f4480175f1ebc',
+            'arm64':'4bdfd58768eec9ab3e78a82e14e1a54b13f8681e341d7a09523983296af92054'}
+    for phase,exe in [('initial',prior),('upgrade',installer),('rollback',prior)]:
+        expected=pinned[arch] if exe==prior else report['sha256']
+        if digest(exe)!=expected or run(exe,OUT/'installer'/('preview-'+phase+'.log')):
+            raise RuntimeError('Preview pair verification or setup failed at '+phase)
+        session(phase)
+        remove(phase)
     print('Native preview installed, verified, rendered and removed.')
 
 
