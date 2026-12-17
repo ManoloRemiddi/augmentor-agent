@@ -2,7 +2,7 @@
 
 # Debian packages: development preview
 
-The 0.2.15 candidate targets Debian 13 amd64. New profiles use Augmentor
+The 0.2.16 candidate targets Debian 13 amd64. New profiles use Augmentor
 Harness (Pi). Existing DSH users keep their selection. The Desktop and
 Browser offer Handy dictation and text replies. See the [agent handoff](AGENT-HANDOFF.md)
 for release gates and [desktop control](DESKTOP-CONTROL.md) for platform limits.
@@ -71,7 +71,7 @@ cleanup. Neither container proof is a full desktop VM certification.
 Install both local files through the distribution's package installer, or:
 
 ```sh
-sudo apt install --reinstall ./augmentor-runtime_0.2.15_amd64.deb ./augmentor-desktop_0.2.15_amd64.deb
+sudo apt install --reinstall ./augmentor-runtime_0.2.16_amd64.deb ./augmentor-desktop_0.2.16_amd64.deb
 ```
 
 For browser-only use, install the runtime package alone. The extension still needs
@@ -108,12 +108,12 @@ Stop if any step fails.
 )
 ```
 
-Check that the selected version is 0.2.15 before reopening. To undo a
+Check that the selected version is 0.2.16 before reopening. To undo a
 successful activation, close the app and restore **both** original 0.2.13
 packages together. With the original DSH service available, run
 `python3 -B /usr/lib/augmentor/scripts/desktop-deployment.py rollback`
 as the desktop user and check `status` again. The desktop refuses to switch
-back while the system runtime is still on 0.2.15. If activation failed before
+back while the system runtime is still on 0.2.16. If activation failed before
 the selection changed, restore the matching packages and check the selection
 without rolling it back a second time.
 

@@ -221,6 +221,7 @@ class Supervisor:
         self.status()
         if self.child:return  # A surviving descendant still belongs to this range.
         self.exit_code = None
+        from dsh.privacy import web
         from dsh.managed import SCHEMA as DSH_SCHEMA, runtime_paths, module_environment, PROXY_ENV
         state = managed_directory(); require_directory(state)
         if not ManagedAgent(self.root, state).owned():
@@ -249,7 +250,7 @@ class Supervisor:
         env['PATH'] = os.pathsep.join([str(self.root/'powershell'), str(node.parent),
             str(self.root/'python'), str(self.root/'dsh/node_modules/.bin'), env.get('PATH', os.defpath)])
         with os.fdopen(descriptor(state/'runtime.log', writable=True, create=True), 'a', encoding='utf-8') as log:
-            self.child = OwnedProcess([str(node), str(cli), 'web', '--no-open', '--host', '127.0.0.1',
+            self.child = OwnedProcess([str(node), str(cli), *web(self.root, env), '--no-open', '--host', '127.0.0.1',
                 '--port', str(config['port'])], env=env, cwd=config['home'],
                 stdin=subprocess.DEVNULL, stdout=log, stderr=log)
 

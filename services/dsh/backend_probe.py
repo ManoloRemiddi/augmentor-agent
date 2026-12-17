@@ -214,7 +214,8 @@ def backend_probe(output,digest,guard,environment,cwd):
          'DSH_TELEMETRY_MODE':'DISABLED','PI_TELEMETRY':'0','PI_SKIP_VERSION_CHECK':'1'}
     with socket.socket() as probe:probe.bind(('127.0.0.1',0));port=probe.getsockname()[1]
     endpoint='http://127.0.0.1:'+str(port)
-    command=[str(node),str(entry),'web','--host','127.0.0.1','--port',str(port),'--no-open']
+    from dsh.privacy import web
+    command=[str(node),str(entry),*web(root,env),'--host','127.0.0.1','--port',str(port),'--no-open']
     handle=BackendProbe(command,env,cwd,guard.launch_fd,guard.home,plan['candidateVersion'],endpoint);handle.environment=env
     handle.client_deployment=dict(release['deployment']);handle.manifest_sha=manifest_sha;handle.artifact_sha=value['artifactSha256']
     guard.probe=handle

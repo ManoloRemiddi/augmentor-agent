@@ -24,8 +24,11 @@ def main(args):
         env={**os.environ,'AUGMENTOR_PYTHON':selected['python'],'AUGMENTOR_PI_NODE':selected['node'],
              'PYTHONDONTWRITEBYTECODE':'1','PI_TELEMETRY':'0','PI_SKIP_VERSION_CHECK':'1'}
         if 'sharedProfile' in selected:env=launch.shared_helper(root).environment(selected['sharedProfile'],env)
+        if args[1:2]==['web']:
+            privacy=load('dsh_launch_privacy',root/'services/dsh/privacy.py')
+            args=[args[0],*privacy.web(root,env),*args[2:]]
         # Retain PATH, NODE_OPTIONS/preloads, DSH_HOME, credentials, working
-        # directory and argv. This wrapper neither chooses nor upgrades DSH.
+        # directory and application arguments. This wrapper neither chooses nor upgrades DSH.
         lifetime=load('dsh_managed_lifetime',root/'services/lifecycle/lease.py')
         lifetime.hold('runtime')
         os.execve(args[0],args,env)

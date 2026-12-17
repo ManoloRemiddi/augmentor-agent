@@ -17,7 +17,7 @@ root = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(root/'apps/native'), str(root/'services')]
 from augmentor_linux.pi_client import PiClient
 from augmentor_linux.adapters.dsh import DshAdapter
-from dsh.setup import modules_directory
+from dsh.setup import MODERN_DSH, modules_directory
 from recovery import recover, recover_saved_session
 
 with tempfile.TemporaryDirectory(prefix='augmentor-recovery-proof-') as folder:
@@ -35,18 +35,23 @@ with tempfile.TemporaryDirectory(prefix='augmentor-recovery-proof-') as folder:
         try: pi.call('host.shutdown')
         except Exception: pass
     home = work/'dsh'; profile = home/'profiles/web'; profile.mkdir(parents=True)
-    modules, _ = modules_directory(Path(shutil.which('dsh')).resolve())
+    modules, versions = modules_directory(Path(shutil.which('dsh')).resolve())
     (profile/'node_modules').symlink_to(modules, target_is_directory=True)
     (profile/'package.json').write_text(json.dumps({'name':'recovery-proof','private':True,'type':'module',
         'dsh':{'profile':{'bundles':['@deepseek-ai/dsh-base','@deepseek-ai/dsh-web-app']}}}))
     (profile/'cordis.yml').write_text('[]\n')
-    (profile/'cordis.patch.yml').write_text('- id: session-title-llm\n  disabled: true\n')
+    patches = [{'id':'session-title-llm', 'disabled':True}]
     (home/'settings.yaml').write_text('llm-pi-ai:\n  providers: {}\n')
-    # Recovery must restore a usable agent, not just an HTTP listener. Keep this
-    # credential-free fixture's explicit legacy role consistent with readiness.
-    preset=home/'.agent-presets/augmentor-linux';preset.mkdir(parents=True)
-    (preset/'preset.yml').write_text('name: Recovery fixture\n')
-    (preset/'agent.cordis.yml').write_text('[]\n')
+    if versions['@deepseek-ai/dsh-base'] == MODERN_DSH:
+        # Modern DSH requires explicit registration, as in product setup.
+        patches.append({'insert':[{'id':'recovery-fixture',
+            'name':str(modules/'@deepseek-ai/dsh-agent-preset/lib/index.js'),
+            'config':{'id':'augmentor-linux','name':'Recovery fixture','plugins':[]}}]})
+    else:
+        preset=home/'.agent-presets/augmentor-linux';preset.mkdir(parents=True)
+        (preset/'preset.yml').write_text('name: Recovery fixture\n')
+        (preset/'agent.cordis.yml').write_text('[]\n')
+    (profile/'cordis.patch.yml').write_text(json.dumps(patches))
     with socket.socket() as probe:
         probe.bind(('127.0.0.1',0)); port = probe.getsockname()[1]
     base = f'http://127.0.0.1:{port}'
@@ -66,6 +71,9 @@ with tempfile.TemporaryDirectory(prefix='augmentor-recovery-proof-') as folder:
     children = []
     original = subprocess.Popen
     def launch(*args, **kwargs):
+        assert kwargs['env']['DSH_TELEMETRY_DISABLED'] == '1'
+        assert kwargs['env']['DSH_TELEMETRY_MODE'] == 'DISABLED'
+        assert args[0][1:4] == ['web','--patch',str(root/'services/dsh/privacy.yml')]
         child = original(*args, **kwargs); children.append(child); return child
     try:
         with patch('recovery.subprocess.Popen', side_effect=launch):
@@ -85,7 +93,10 @@ with tempfile.TemporaryDirectory(prefix='augmentor-recovery-proof-') as folder:
         compress = "process.stdout.write(require('node:zlib').zstdCompressSync(require('node:fs').readFileSync(0)))"
         legacy.write_bytes(b''.join(subprocess.run(['node','-e',compress],input=(json.dumps(row)+'\n').encode(),capture_output=True,check=True).stdout for row in records))
         try: client.call('session.history',{'sessionId':'legacy-proof','maxMessages':1})
-        except Exception as error: assert 'unknown to this harness' in str(error), str(error)
+        except Exception as error:
+            expected = ('format v3 contains unknown event type "adaptive-reasoning/decision" at seq 2;'
+                        if versions['@deepseek-ai/dsh-base']==MODERN_DSH else 'unknown to this harness')
+            assert expected in str(error), str(error)
         else: raise AssertionError('The fixture did not reproduce the cold-read failure')
         recover_saved_session(client,'legacy-proof',lambda _:None)
         assert client.call('session.history',{'sessionId':'legacy-proof','maxMessages':1})['sessionId']=='legacy-proof'

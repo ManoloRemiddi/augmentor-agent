@@ -69,7 +69,7 @@ def environment_value(value):
 def service(command, home, credentials):
     def field(value):return '"'+str(value).replace('\\','\\\\').replace('"','\\"').replace('%','%%')+'"'
     return ('[Unit]\nDescription=Augmentor DSH runtime\nAfter=network-online.target\n\n[Service]\nType=exec\n'+
-            'Environment='+field('DSH_HOME='+str(home))+'\nEnvironment=DSH_TELEMETRY_MODE=DISABLED\n'+
+            'Environment='+field('DSH_HOME='+str(home))+'\nEnvironment=DSH_TELEMETRY_MODE=DISABLED\nEnvironment=DSH_TELEMETRY_DISABLED=1\n'+
             'EnvironmentFile='+field(credentials)+'\nExecStart='+' '.join(field(v) for v in command)+
             '\nRestart=on-failure\nRestartSec=5\nUMask=0077\n\n[Install]\nWantedBy=default.target\n')
 
@@ -77,6 +77,7 @@ def service(command, home, credentials):
 def configure_product(app, cli, home, endpoint, env, state, *, save=True):
     """Compose the product against a temporary owned host; never touch another DSH."""
     sys.path.insert(0,str(app/'services'))
+    from dsh.privacy import web
     from dsh.setup import Setup, product_token
     from dsh.remote import client
     from platform_adapters.processes import OwnedProcess
@@ -98,7 +99,7 @@ def configure_product(app, cli, home, endpoint, env, state, *, save=True):
         # Truncate only this fresh install's temporary bootstrap log.
         with log_path.open('w') as log:
             command=([str(app/'node/node.exe'),str(cli)] if sys.platform=='win32' else [str(cli)])
-            process=OwnedProcess([*command,'web','--no-open','--host','127.0.0.1','--port',str(urlsplit(endpoint).port)],
+            process=OwnedProcess([*command,*web(app,env),'--no-open','--host','127.0.0.1','--port',str(urlsplit(endpoint).port)],
                                  env=env,stdout=log,stderr=log)
         deadline=time.monotonic()+60
         while time.monotonic()<deadline:
@@ -205,7 +206,8 @@ def install(args):
     run(python,'-m','pip','install','--disable-pip-version-check','sounddevice==0.5.2')
     units=config/'systemd/user';units.mkdir(parents=True,exist_ok=True)
     unit=units/'augmentor-dsh.service'
-    content=service([node,cli.resolve(),'web','--no-open','--host','127.0.0.1','--port',str(args.port)],home,state/'model.env')
+    from dsh.privacy import web
+    content=service([node,cli.resolve(),*web(app,env),'--no-open','--host','127.0.0.1','--port',str(args.port)],home,state/'model.env')
     if unit.exists() and unit.read_text()!=content:raise ValueError('Existing Augmentor DSH service differs.')
     write(unit,content)
     startup=load(app/'scripts/install-desktop-startup.py')
