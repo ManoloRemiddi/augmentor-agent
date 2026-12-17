@@ -13,7 +13,7 @@ from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT/'services'))
-from lifecycle.linux_browser import drain_browser
+from lifecycle.linux_browser import drain_browser, runtime
 
 
 @unittest.skipUnless(sys.platform == 'linux', 'Linux package maintenance')
@@ -50,6 +50,26 @@ class BrowserUpgrade(unittest.TestCase):
         self.send(p, dict(id=1,method='augmentor/handshake',
                           params=dict(protocol='augmentor/1',version=self.release['version'])))
         self.assertEqual(self.read(p)['result']['version'],self.release['version'])
+
+    def test_absent_login_directory(self):
+        os.environ.pop('XDG_RUNTIME_DIR')
+        # Map both absolute paths into the fixture without touching the real login.
+        home = Path.home()
+        with patch('lifecycle.linux_browser.Path', side_effect=lambda name: home/name.lstrip('/')):
+            fallback = home/f'tmp/augmentor-browser-{os.getuid()}'
+            fallback.parent.mkdir()
+            self.assertEqual(runtime(),fallback)
+            self.assertEqual(fallback.stat().st_mode & 0o777,0o700)
+            fallback.chmod(0o755)
+            with self.assertRaises(RuntimeError):
+                runtime()
+            fallback.rmdir()
+            fallback.symlink_to(home)
+            with self.assertRaises(RuntimeError):
+                runtime()
+            os.environ['XDG_RUNTIME_DIR'] = '/missing'
+            with self.assertRaises(FileNotFoundError):
+                runtime()
 
     def test_idle_reconnect_and_busy(self):
         import threading

@@ -12,8 +12,18 @@ from contextlib import contextmanager
 
 def runtime():
     uid = os.getuid()
-    path = Path(os.environ.get('XDG_RUNTIME_DIR', f'/run/user/{uid}'))
-    info = path.lstat()
+    supplied = os.environ.get('XDG_RUNTIME_DIR')
+    path = Path(supplied or f'/run/user/{uid}')
+    try:
+        info = path.lstat()
+    except FileNotFoundError:
+        if supplied:
+            raise
+        # A non-login shell or minimal Debian container may have no logind.
+        # Keep the native host and maintenance on the same per-user path.
+        path = Path(f'/tmp/augmentor-browser-{uid}')
+        path.mkdir(mode=0o700, exist_ok=True)
+        info = path.lstat()
     if (path.resolve() != path or not stat.S_ISDIR(info.st_mode)
             or info.st_uid != uid or info.st_mode & 0o077):
         raise RuntimeError('Browser maintenance requires a private runtime directory.')

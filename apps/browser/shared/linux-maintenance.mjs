@@ -8,9 +8,10 @@ const root=fileURLToPath(new URL('../../../',import.meta.url)).slice(0,-1)
 // The marker grants no access to the browser. Only its own user may request
 // a drain, and the worker and each open document must still attest to idle.
 function request(version) {
-  const uid=process.getuid(), dir=process.env.XDG_RUNTIME_DIR || '/run/user/'+uid
-  const path=join(dir,'augmentor-browser-maintenance.json')
   try {
+    const uid=process.getuid(), login='/run/user/'+uid
+    const dir=process.env.XDG_RUNTIME_DIR || (lstatSync(login,{throwIfNoEntry:false}) ? login : '/tmp/augmentor-browser-'+uid)
+    const path=join(dir,'augmentor-browser-maintenance.json')
     const file=lstatSync(path,{throwIfNoEntry:false})
     if(!file?.isFile()||file.uid!==uid||file.mode&0o077||file.size>8192)return
     const parent=lstatSync(dir)
