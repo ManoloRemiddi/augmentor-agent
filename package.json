@@ -1,6 +1,6 @@
 {
   "name": "augmentor-agent-linux-pi",
-  "version": "0.2.15",
+  "version": "0.2.16",
   "private": true,
   "type": "module",
   "license": "SEE LICENSE IN LICENSE",

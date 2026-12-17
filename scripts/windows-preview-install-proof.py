@@ -51,7 +51,7 @@ def main():
     with winreg.OpenKey(winreg.HKEY_LOCAL_MACHINE, r'SOFTWARE\Microsoft\Windows NT\CurrentVersion') as key:
         build = int(winreg.QueryValueEx(key, 'CurrentBuildNumber')[0])
     report = json.loads((OUT/'package/package.json').read_text(encoding='utf-8'))
-    profile = json.loads((ROOT/'release/windows/public-preview-0.2.15.json').read_text(encoding='utf-8'))
+    profile = json.loads((ROOT/'release/windows/public-preview-0.2.16.json').read_text(encoding='utf-8'))
     release = report['release']
     version = profile['previewVersion']
     installer = OUT/'package'/f'Augmentor-{version}-windows-{arch}-preview.exe'

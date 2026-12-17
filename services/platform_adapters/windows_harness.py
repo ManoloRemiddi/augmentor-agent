@@ -20,7 +20,7 @@ def supervised_release(release):
             and release.get('qualificationStatus') == 'public-preview'
             and release.get('customerDistribution') is True
             and release.get('supportedHarness') == 'ah'
-            and release.get('version') == release.get('previewVersion') == '0.2.15'
+            and release.get('version') == release.get('previewVersion') == '0.2.16'
             and release.get('spokenReplies') is False)
 
 

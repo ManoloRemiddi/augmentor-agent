@@ -1,0 +1,27 @@
+# Copyright © 2026 Manolo Remiddi · SPDX-License-Identifier: LicenseRef-Augmentor-MIT-Resale-1.0
+# A launch overlay, never merged into user settings. Keep feedback traces,
+# request logs and installed-package reports off even with stored API keys.
+- id: session-telemetry-otel
+  disabled: true
+  config:
+    mode: DISABLED
+- id: session-log-deepseek
+  disabled: true
+  config:
+    enabled: false
+- id: plugin-package-inventory-deepseek
+  disabled: true
+  config:
+    enabled: false
+# Optional desktop and community plugins, absent from minimal web bundles.
+- id: desktop-product-telemetry
+  disabled: true
+- id: product-analytics
+  disabled: true
+  config:
+    enabled: false
+# The usage dashboard checks provider balances even on a local model.
+- id: web-ui-usage
+  disabled: true
+- id: web-ui-preset-center
+  disabled: true

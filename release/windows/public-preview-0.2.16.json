@@ -16,5 +16,5 @@
     "Handy dictation is bundled; physical microphone and cross-application typing acceptance is pending."
   ],
   "windowsHarness": "supervisor/1",
-  "previewVersion": "0.2.15"
+  "previewVersion": "0.2.16"
 }

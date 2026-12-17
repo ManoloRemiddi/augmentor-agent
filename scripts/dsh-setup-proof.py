@@ -165,7 +165,8 @@ def start():
     global process
     log_offset=(work/'dsh.log').stat().st_size
     env={**os.environ,'DSH_HOME':str(home),'DSH_TELEMETRY_MODE':'DISABLED','AUGMENTOR_FIXTURE_KEY':'fixture'}
-    process=subprocess.Popen(['dsh','web','--no-open','--host','127.0.0.1','--port',str(port)],env=env,stdout=log,stderr=log,start_new_session=True)
+    from dsh.privacy import web
+    process=subprocess.Popen(['dsh',*web(APP,env),'--no-open','--host','127.0.0.1','--port',str(port)],env=env,stdout=log,stderr=log,start_new_session=True)
     def authenticated():
         # A product API may become ready before the new launch URL is logged.
         # Never accept a token left by the previous process in the shared log.

@@ -5180,3 +5180,21 @@ host-test services were stopped; production and container proofs were retained.
 A conservative Linux compatibility timer protects older local test checkouts.
 Consult the lifecycle evidence and [installed selection](DESKTOP-DEPLOYMENTS.md)
 for validation and adoption boundaries.
+
+## DSH privacy on managed web launches, 0.2.16 candidate
+
+Augmentor supplies both DSH telemetry environment flags and a final reporting
+overlay on managed Windows web startup, Linux setup, explicitly wrapped Linux
+web commands, recovery and backend qualification. The policy disables session
+tracing, log uploads, inventory reports, product analytics and optional online
+usage and preset widgets. Some plugin IDs are absent in minimal distributions.
+Use the pinned CLI in release/dsh for the recovery and privacy tests. Also test
+the newer CLI with an explicitly registered preset.
+
+The overlay leaves the saved profile intact. An already running external DSH
+server or an older service command requires its own configuration. This policy
+does not impose a network sandbox. User-selected models, MCP servers, tools
+and third-party plugins can still communicate over the network. Test actual
+network behavior separately from configuration, including startup with a saved
+provider credential and a local inference request. Never publish user profiles
+or traffic captures.

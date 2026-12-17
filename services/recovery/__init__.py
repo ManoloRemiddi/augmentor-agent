@@ -217,7 +217,11 @@ def recover_saved_session(client, session, emit):
     if not session: return
     try: client.call('session.history', {'sessionId':session, 'maxMessages':1})
     except Exception as error:
-        if 'unknown to this harness' not in str(error) or not any('"'+kind+'"' in str(error) for kind in ('adaptive-reasoning/decision', 'adaptive-reasoning/measurement')):
+        message = str(error)
+        legacy = 'unknown to this harness' in message and any(
+            '"'+kind+'"' in message for kind in ('adaptive-reasoning/decision', 'adaptive-reasoning/measurement'))
+        modern = re.search(r'format v3 contains unknown event type "adaptive-reasoning/(decision|measurement)" at seq [0-9]+;', message)
+        if not (legacy or modern):
             raise
         repair_adaptive_history(client.home, session, emit)
         # Refresh the host's derived session index after the external atomic
@@ -242,6 +246,7 @@ def start_dsh(client, emit):
 
 
 def _start_dsh(client, emit):
+    from dsh.privacy import web
     from dsh.setup import current, endpoint, modules_directory
     configured = current()
     if configured.get('endpoint') != client.base or Path(configured.get('home','')).resolve() != client.home.resolve():
@@ -305,7 +310,7 @@ def _start_dsh(client, emit):
     log_path = state_directory()/'dsh-startup.log'
     fd = os.open(log_path, os.O_WRONLY|os.O_CREAT|os.O_APPEND|os.O_NOFOLLOW, 0o600)
     try:
-        child = subprocess.Popen([cli, 'web', '--host', address.hostname, '--port', str(port), '--no-open'],
+        child = subprocess.Popen([cli, *web(Path(__file__).resolve().parents[2], env), '--host', address.hostname, '--port', str(port), '--no-open'],
             cwd=client.home, env=env, stdin=subprocess.DEVNULL, stdout=fd, stderr=fd, start_new_session=True)
     finally: os.close(fd)
     deadline = time.monotonic()+45

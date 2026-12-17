@@ -32,6 +32,7 @@ class BackendProbeTests(PreservationTransactionFixture):
     def setUp(self):
         super().setUp()
         self.node=self.incoming/'node/bin/node'
+        self.write(self.incoming/'services/dsh/privacy.yml',(tx.ROOT/'services/dsh/privacy.yml').read_bytes())
         self.write(self.node,b'#!/usr/bin/python3\nimport os,sys\nos.execv("/usr/bin/python3",["python3",*sys.argv[1:]])\n');self.node.chmod(0o700)
         self.configure_actor(ACTOR)
 
