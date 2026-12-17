@@ -34,6 +34,17 @@ class DeploymentTests(unittest.TestCase):
 
     def stage(self):return self.tool.stage(self.source,'tested-fixture')
 
+    def test_coordinated_activation_runs_real_client_transaction_and_rollback(self):
+        env=patch.dict(os.environ, {"XDG_CONFIG_HOME":str(self.home/"config")})
+        env.start()
+        self.addCleanup(env.stop)
+        (self.source/'release.json').write_text('{"clientPromotion":"linux/1"}')
+        release=self.stage()
+        before=(self.tool.DATA/'desktop.json').read_bytes()
+        self.assertEqual(self.tool.activate(release)['root'],str(release))
+        self.assertEqual(self.tool.rollback(),self.selected)
+        self.assertEqual((self.tool.DATA/'desktop.json').read_bytes(),before)
+
     def test_missing_or_unreadable_session_assets_never_replace_the_selected_release(self):
         for name in ('config/agent-persona.md','config/browser-recovery.md','release/product.json'):
             path=self.source/name
