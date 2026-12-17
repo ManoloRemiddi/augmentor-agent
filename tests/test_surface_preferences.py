@@ -34,7 +34,7 @@ class SurfacePreferences(unittest.TestCase):
             adapter.return_value.improve_prompt.assert_called_once_with('Draft','Shared template',{'provider':'fixture','model':'model'})
             adapter.return_value.call.assert_not_called()
 
-    def test_bundled_default_only_for_new_linux_and_windows_profiles(self):
+    def test_bundled_default_only_for_new_supported_profiles(self):
         from augmentor_linux import preferences
         import json
         with tempfile.TemporaryDirectory() as temp, patch.dict(os.environ, {
@@ -44,11 +44,11 @@ class SurfacePreferences(unittest.TestCase):
             (root/'dsh').mkdir()
             (root/'scripts').mkdir()
             (root/'dsh/payload.json').write_text('{}')
-            for platform,helper in [('linux','setup-linux.py'),('win32','setup-windows.py')]:
+            for platform,helper in [('linux','setup-linux.py'),('win32','setup-windows.py'),('darwin','setup-macos.py')]:
                 self.assertFalse(preferences.bundled_dsh_default(root,platform))
                 (root/'scripts'/helper).touch()
                 self.assertTrue(preferences.bundled_dsh_default(root,platform))
-            self.assertFalse(preferences.bundled_dsh_default(root,'darwin'))
+            self.assertFalse(preferences.bundled_dsh_default(root,'unsupported'))
             with patch.object(preferences,'bundled_dsh_default',return_value=True):
                 self.assertEqual(Preferences().values['harness'],'dsh')
                 for engine in ('pi','ah','codex','dsh'):

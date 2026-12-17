@@ -14,11 +14,12 @@ DEFAULTS = {'expand_thinking': True, 'ui_scale': 100, 'resonant_voice': True, 'v
 
 def bundled_dsh_default(root, platform):
     # Source, workspace and unbundled installations retain their own setup.
-    if platform not in ('linux', 'win32') or os.environ.get('AUGMENTOR_AH_CONNECTION'):
+    helper = {'linux': 'setup-linux.py', 'win32': 'setup-windows.py', 'darwin': 'setup-macos.py'}.get(platform)
+    if not helper or os.environ.get('AUGMENTOR_AH_CONNECTION'):
         return False
     if not (root/'dsh/payload.json').is_file():
         return False
-    return (root/'scripts'/('setup-linux.py' if platform == 'linux' else 'setup-windows.py')).is_file()
+    return (root/'scripts'/helper).is_file()
 
 
 def legacy_dsh_configured():

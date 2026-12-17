@@ -8,7 +8,7 @@ and support DSH and Pi. Linux, macOS and Windows share the application source. T
 installation and feature limits.
 This repository maintains both interfaces and their harness adapters.
 
-New Linux and Windows profiles use DSH in the 0.2.17 packages. Saved engine selections take priority.
+New profiles in the 0.2.17 Linux, Windows and Apple silicon Mac packages use DSH. Saved engine selections take priority.
 Existing DSH users can keep their setup. The [Mac installation guide](docs/MACOS-PREVIEW.html)
 covers Apple silicon, first-launch approval and manual browser setup.
 For published versions and checksums, see [Releases](https://github.com/ManoloRemiddi/augmentor-agent/releases).
