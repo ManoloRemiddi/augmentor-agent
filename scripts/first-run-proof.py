@@ -39,6 +39,15 @@ with tempfile.TemporaryDirectory(prefix='aug-first-',dir='/tmp') as directory:
             XDG_DATA_HOME=str(work/'data'),XDG_CONFIG_HOME=str(work/'config'),PI_OFFLINE='1',
             AUGMENTOR_SHARED_DATA=str(work/'prompts'),AUGMENTOR_SHARED_STATE=str(work/'shared-state'),
             AUGMENTOR_PYTHON=sys.executable,AUGMENTOR_PI_NODE=str(APP/'node/bin/node'))
+        if sys.platform == 'linux':
+            # Exercise the saved AH path with the real packaged Pi form and task.
+            # A fresh Debian profile takes the DSH path in shortcut-launch-proof.
+            from augmentor_linux.preferences import Preferences
+            preferences=Preferences()
+            assert preferences.values['harness']=='dsh'
+            preferences.values['harness']='ah'
+            preferences.save()
+            assert Preferences().values['harness']=='ah'
         from augmentor_linux.adapters.ah import AhAdapter
         owner=AhAdapter()
         assert owner.binding and owner.binding['start']=='packaged-unix',owner.problem

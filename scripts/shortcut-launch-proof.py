@@ -57,13 +57,10 @@ try:
     daemon=subprocess.Popen(['/usr/lib/x86_64-linux-gnu/libexec/kglobalacceld'],stdin=subprocess.DEVNULL)
     until(shortcuts_ready)
     assert not windows()
-    # The separate first-run proof exercises the fresh AH default. Here a
-    # saved DSH selection must survive KDE activation and daemon restarts.
+    # Leave the profile untouched so KDE exercises the actual packaged default.
     preferences=Preferences()
-    assert preferences.values['harness']=='ah'
-    preferences.values['harness']='dsh'
-    preferences.save()
-    assert Preferences().values['harness']=='dsh'
+    assert not preferences.path.exists()
+    assert preferences.values['harness']=='dsh'
     save_shortcut(QKeySequence('Ctrl+Alt+J'))
     press();until(lambda:len(windows())==1)
     wid=windows()[0];pid=int(subprocess.check_output(['xdotool','getwindowpid',wid],text=True))
@@ -71,26 +68,26 @@ try:
     until(ready)
     assert not Path(socket_path()).exists(),'DSH first launch unexpectedly started Pi'
     # Allow the first-run dialog to appear; both parent and dialog must hide.
-    until(lambda:len(windows('^Connect DSH'))==1)
-    press();until(lambda:not windows() and not windows('^Connect DSH'))
-    press();until(lambda:windows()==[wid] and len(windows('^Connect DSH'))==1)
+    until(lambda:len(windows('^Agent setup$'))==1)
+    press();until(lambda:not windows() and not windows('^Agent setup$'))
+    press();until(lambda:windows()==[wid] and len(windows('^Agent setup$'))==1)
     daemon.terminate();daemon.wait(timeout=5)
     daemon=subprocess.Popen(['/usr/lib/x86_64-linux-gnu/libexec/kglobalacceld'],stdin=subprocess.DEVNULL)
     until(shortcuts_ready)
     # Do not re-register: the desktop files and KDE settings must restore it.
-    press();until(lambda:not windows() and not windows('^Connect DSH'))
+    press();until(lambda:not windows() and not windows('^Agent setup$'))
     # KWin can remap the dialog while restoring its parent. Keep the actual
     # dialog ID from the stable observation instead of querying it again.
     def restored():
-        dialogs=windows('^Connect DSH')
+        dialogs=windows('^Agent setup$')
         if len(dialogs)!=1 or windows()!=[wid]:return None
         QTest.qWait(100)
-        if windows()==[wid] and windows('^Connect DSH')==dialogs:return dialogs[0]
+        if windows()==[wid] and windows('^Agent setup$')==dialogs:return dialogs[0]
     press();setup=until(restored)
     # Close the first-run dialog using real input, then exercise the shipped
     # maintenance command. It must remove both live and persisted shortcuts.
     subprocess.run(['xdotool','windowactivate','--sync',setup,'key','Escape'],check=True)
-    until(lambda:not windows('^Connect DSH'))
+    until(lambda:not windows('^Agent setup$'))
     prepared=json.loads(subprocess.check_output(['augmentor-maintenance','prepare','--remove'],text=True))
     until(lambda:not windows())
     data=Path(os.environ['XDG_DATA_HOME'])
