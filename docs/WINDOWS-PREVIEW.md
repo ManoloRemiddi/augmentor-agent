@@ -1,11 +1,11 @@
 <!-- Copyright © 2026 Manolo Remiddi · SPDX-License-Identifier: LicenseRef-Augmentor-MIT-Resale-1.0 -->
 
-# Augmentor Agent for Windows — 0.2.16 preview candidate
+# Augmentor Agent for Windows — 0.2.17 preview candidate
 
-This guide applies to the 0.2.16 installer. Check the version before using
+This guide applies to the 0.2.17 installer. Check the version before using
 these steps. For the previous release, see the [0.2.14 preview 1 guide](https://github.com/ManoloRemiddi/augmentor-agent/blob/v0.2.14-preview.1/docs/WINDOWS-PREVIEW.md).
 
-New profiles use Augmentor Harness (Pi). Handy provides dictation and the
+New profiles use DSH. Saved Pi selections are retained. Handy provides dictation and the
 agent replies in text. Users with an existing DSH profile can keep using DSH.
 **Do not install this candidate over another version.** Use a clean Windows
 account for testing until a migration procedure is qualified.
@@ -49,13 +49,10 @@ release. Do not turn off Defender, Smart App Control or organisational protectio
 2. Leave **Open Augmentor** selected when installation finishes. Afterwards open
    **Augmentor Agent** from the Start menu. There is one installed application.
    Login startup is optional in the installer.
-3. In Settings, choose **Connect a model**. Enter the OpenAI-compatible
-   endpoint URL, exact model ID and token limits from your provider or local
-   server. Enter an API key if required. Review the permission mode, choose
-   **Check connection**, then **Save and use model**. Other provider formats
-   are available in **Models & providers**. If the menu says **Agent setup**,
-   you are using DSH. You can keep that connection. Model weights and paid
-   provider access are separate.
+3. In **Agent setup**, start DSH and open its browser interface to choose a
+   model. For a local server, use its actual endpoint and model ID. Check that
+   the server is running. Model weights and provider access are separate.
+   Existing Pi users can still use **Connect a model** in Settings.
 4. Send a short message and confirm you receive an answer. Close and reopen the
    desktop to check that your conversation is preserved.
 5. To add Browser, choose **Browser setup** and select the installed Chromium-based
@@ -113,14 +110,14 @@ to the person who provided this preview.
 
 ## For maintainers
 
-Preview 1 of 0.2.14 uses `release/windows/public-preview-0.2.14.json`. The 0.2.16
-candidate uses Pi for new profiles and preserves existing DSH selections.
+Preview 1 of 0.2.14 uses `release/windows/public-preview-0.2.14.json`. The 0.2.17
+candidate uses DSH for new profiles and preserves existing DSH selections.
 It accepts Handy dictation and replies in text. Installer uploads require an
 explicit manual run with upload enabled after qualification.
 
 Build from one committed shared revision with **Windows public preview build**.
 Both architectures use hash-locked private runtimes and the explicit profile in
-`release/windows/public-preview-0.2.16.json`. Staging compiles launchers without development
+`release/windows/public-preview-0.2.17.json`. Staging compiles launchers without development
 qualification switches, seals all files, and the build verifies native public
 launcher rendering and the complete inventory before packaging. Inno compiles
 normal per-user Known Folder paths and refuses disposable qualification locations

@@ -73,7 +73,11 @@ IMAGE_BINARIES = {
 }
 
 
+dsh_stage = runpy.run_path(str(ROOT/'scripts/stage-debian-dsh.py'))
+
+
 def native_notices(app, configuration):
+    dsh = dsh_stage['inventory'](app)
     expected = {'node/bin/node': 'node', 'node_modules/@esbuild/linux-x64/bin/esbuild': 'esbuild',
                 office_engine.ENGINE + '/assets/soffice.wasm': 'office',
                 'node_modules/@earendil-works/pi-coding-agent/node_modules/@esbuild/linux-x64/bin/esbuild': 'esbuild',
@@ -91,6 +95,9 @@ def native_notices(app, configuration):
         if magic not in (b'\x7fELF', b'\x00asm', b'\xcf\xfa\xed\xfe', b'\xfe\xed\xfa\xcf') and not magic.startswith(b'MZ'):
             continue
         relative = path.relative_to(app).as_posix()
+        if relative in dsh:
+            components.append(dsh[relative])
+            continue
         if relative.startswith('components/handy/runtime/'):
             record=json.loads((app/'components/handy/runtime/BUILD.json').read_text())
             item=relative.removeprefix('components/handy/runtime/')
@@ -162,7 +169,7 @@ def native_notices(app, configuration):
     if (app / root_esbuild).exists(): required.add(root_esbuild)
     if not required.issubset(expected):
         raise ValueError('Unreviewed Pi native dependency resolution')
-    if {item['path'] for item in components if item['component']!='Handy'} != required:
+    if {item['path'] for item in components if item['component']!='Handy'} != required | set(dsh):
         raise ValueError('Expected packaged native executables are missing')
     write(app / 'licenses/native-components.json', json.dumps(components, indent=2) + '\n')
 
@@ -205,6 +212,13 @@ def build(output):
         subprocess.run([sys.executable, str(ROOT / 'scripts/stage-production.py'), '--debian-system-office', '--out', str(app)], check=True)
         for name in ('dist', 'apps/native', 'apps/browser', 'apps/harness', 'scripts', 'services', 'adapters', 'config', 'docs', 'licenses', 'LICENSE', 'README.md', 'release/runtime.json', 'release/product.json'):
             copy(ROOT / name, app / name)
+        # Remote is opt-in. Ship matching assets without enabling any listener.
+        for item in ('start.py','native_runner.py','server.mjs','web','build','LICENSE'):
+            copy(ROOT/'apps/mobile'/item,app/'apps/mobile'/item)
+        if not (app/'apps/mobile/build/app.js').is_file():
+            raise ValueError('Build Augmentor Remote with npm --prefix apps/mobile run build first.')
+        for name,license_path in (('LICENSE.txt','LICENSE'),('vendor/LICENSE.marked.txt','licenses/upstream/marked-12.0.2.txt')):
+            copy(ROOT/license_path,app/'apps/browser/extension'/name)
         # Keep the older DSH setup wizard in source for migration tests only.
         for name in ('setup-complete.py','package-complete.py','complete-install-proof.py'):
             (app/'scripts'/name).unlink(missing_ok=True)
@@ -217,13 +231,15 @@ def build(output):
                 or not (app/'dist/runtime/src/office-native-linux.py').is_file()
                 or not (app/'dist/runtime/vendor/office-font-fallbacks/groups.json').is_file()):
             raise ValueError('Invalid Debian system Office payload.')
+        dsh_stage['stage'](app)
         native_notices(app, configuration)
-        write(app / 'release.json', json.dumps({**product,'unixHarness':'embedded/1','officeBackend':'linux-native','source':source,'target': configuration['target'],
+        write(app / 'release.json', json.dumps({**product,'clientPromotion':'linux/1','unixHarness':'embedded/1','officeBackend':'linux-native','source':source,'target': configuration['target'],
                                                'node': configuration['node'], 'pi': configuration['pi']}, indent=2) + '\n')
         launcher = '#!/bin/sh\n' + HEADER + 'export AUGMENTOR_PI_NODE=/usr/lib/augmentor/node/bin/node\nexport PI_TELEMETRY=0 PI_SKIP_VERSION_CHECK=1\n'
         lease='exec /usr/bin/python3 /usr/lib/augmentor/scripts/run-component.py runtime "$AUGMENTOR_PI_NODE" '
         write(runtime / 'usr/bin/augmentor-browser-host', launcher + lease + '/usr/lib/augmentor/apps/browser/native-host.mjs "$@"\n', True)
         write(runtime / 'usr/bin/augmentor-runtime', launcher + lease + '/usr/lib/augmentor/dist/runtime/src/main.js "$@"\n', True)
+        write(runtime / 'usr/bin/augmentor-update', '#!/bin/sh\n'+HEADER+'exec /usr/bin/python3 -I -B /usr/lib/augmentor/scripts/desktop-deployment.py "$@"\n',True)
         write(runtime / 'usr/bin/augmentor-maintenance', '#!/bin/sh\n'+HEADER+'exec /usr/bin/python3 /usr/lib/augmentor/scripts/maintenance.py "$@"\n',True)
         write(runtime/'usr/lib/udev/rules.d/70-augmentor-dictation.rules',HEADER+'KERNEL=="uinput", SUBSYSTEM=="misc", TAG+="uaccess", OPTIONS+="static_node=uinput"\n')
         write(runtime/'usr/lib/modules-load.d/augmentor-dictation.conf',HEADER+'uinput\n')

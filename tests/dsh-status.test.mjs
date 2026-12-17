@@ -27,6 +27,10 @@ test('Browser history and Stop use live idle status even without turn/end',async
 })
 
 test('Browser transport forwards a stream opening before any model text',async t=>{
+ // History resolves on the snapshot. The following WebSocket frames may
+ // arrive in separate reads, especially on a busy runner.
+ let receivedChunk
+ const chunk=new Promise(resolve=>{receivedChunk=resolve})
  const server=createServer(),wss=new WebSocketServer({server}),sockets=[],notifications=[]
  wss.on('connection',socket=>{sockets.push(socket);socket.on('message',()=>{
   for(const value of [
@@ -42,9 +46,18 @@ test('Browser transport forwards a stream opening before any model text',async t
    const value=body.method==='session/list'?{items:[{sessionId:'s',running:true}]}:{records:[],hasMore:false}
    return Response.json({type:'server-response',rpcId:body.rpcId,result:{ok:true,value}})
   }
- },frame=>notifications.push(frame))
+ },frame=>{
+  notifications.push(frame)
+  if(frame.method==='session.event'&&frame.params.event.type==='assistant/chunk')receivedChunk()
+ })
  t.after(()=>{adapter.close();for(const s of sockets)s.terminate();wss.close();server.close()})
  await adapter.call('session.history',{sessionId:'s'})
+ let timer
+ try{
+  await Promise.race([chunk,new Promise((_,reject)=>{
+   timer=setTimeout(()=>reject(new Error('Missing stream chunk after snapshot')),3000)
+  })])
+ }finally{clearTimeout(timer)}
  const events=notifications.filter(n=>n.method==='session.event').map(n=>n.params.event)
  assert.deepEqual(events.map(e=>e.type),['assistant/start','assistant/chunk'])
  assert(events.every(e=>e.seq===undefined))

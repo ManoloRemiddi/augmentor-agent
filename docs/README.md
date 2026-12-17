@@ -1,5 +1,13 @@
 <!-- Copyright © 2026 Manolo Remiddi · SPDX-License-Identifier: LicenseRef-Augmentor-MIT-Resale-1.0 -->
 
+## 0.2.17 preview qualification
+
+New bundled Linux and Windows profiles use DSH. Existing choices take priority.
+See [upgrade checks](DESKTOP-DEPLOYMENTS.md#linux-package-and-client-checks)
+and the [Windows preview procedure](WINDOWS-PREVIEW.md). Earlier records below
+describe earlier builds.
+
+
 [October 21 telemetry audit](TELEMETRY-AUDIT-2026-10-21.md): running memory
 telemetry/offline safeguards, Playwright Google-background-traffic correction,
 legacy community-tracker disablement, and qualified integration evidence/limits.

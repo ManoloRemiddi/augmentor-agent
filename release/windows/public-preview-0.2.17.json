@@ -1,0 +1,20 @@
+{
+  "schema": "augmentor-windows-preview/1",
+  "qualificationStatus": "public-preview",
+  "customerDistribution": true,
+  "automaticUpdates": false,
+  "publisherSigned": false,
+  "minimumWindowsBuild": 26200,
+  "physicalAcceptance": "pending",
+  "supportedHarness": "dsh",
+  "limitations": [
+    "Unsigned preview: Windows security policy may block installation.",
+    "No automatic updates or cross-version manual upgrades.",
+    "Spoken replies are disabled. Windows desktop automation, local memory engines and Codex integration are unqualified.",
+    "Browser extension requires manual Load unpacked.",
+    "RTX Spark hardware has not been tested.",
+    "Handy dictation is bundled; physical microphone and cross-application typing acceptance is pending."
+  ],
+  "windowsHarness": "supervisor/1",
+  "previewVersion": "0.2.17"
+}

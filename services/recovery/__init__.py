@@ -258,9 +258,12 @@ def _start_dsh(client, emit):
         except Exception as error:
             raise RecoveryError('The local port is occupied but DSH did not pass its health check. Recovery will not stop an unidentified or busy server. '+str(error)) from error
     owner = configured.get('managed', {}).get('type')
-    if (sys.platform == 'darwin' and owner == 'launchd') or (sys.platform == 'win32' and owner == 'windows-supervisor'):
+    managers = {('darwin','launchd'):'setup-macos.py',
+                ('win32','windows-supervisor'):'setup-windows.py',
+                ('linux','linux-systemd'):'setup-linux.py'}
+    if (sys.platform,owner) in managers:
         import importlib.util
-        script = Path(__file__).resolve().parents[2]/('scripts/setup-windows.py' if sys.platform == 'win32' else 'scripts/setup-macos.py')
+        script = Path(__file__).resolve().parents[2]/'scripts'/managers[sys.platform,owner]
         spec = importlib.util.spec_from_file_location('managed_runtime_recovery', script)
         managed = importlib.util.module_from_spec(spec); spec.loader.exec_module(managed)
         emit('Starting the managed Augmentor runtime…')

@@ -11,18 +11,23 @@ import {dshSetup,dshConfiguration} from './shared/dsh-setup.mjs'
 import {supportReport} from './shared/support.mjs'
 import {startOnboarding} from './shared/onboarding.mjs'
 import {memoryRequest} from './shared/memory.mjs'
+import {existsSync} from 'node:fs'
 import {spawn} from 'node:child_process'
 import {loadProfile} from '../../services/workspaces/profiles.mjs'
 const workspaceProfile=loadProfile()
+const defaultHarness=workspaceProfile?.harness??(
+  ['linux','win32'].includes(process.platform)&&existsSync(new URL('../../dsh/payload.json',import.meta.url))?'dsh':'ah')
 import {describeWorkspace} from '../../services/workspaces/capabilities.mjs'
 import {guardWorkspaceMethod,voiceEnabled,SDK_PROTOCOL} from '../../services/workspaces/policy.mjs'
 import {fileURLToPath} from 'node:url'
+import {observeLinuxMaintenance} from './shared/linux-maintenance.mjs'
 import {NativeBrowserMaintenance,connectBrowserOwner} from './shared/native-maintenance.mjs'
 let child,childClosed=false,closing=false,compatible=false
 const pending=new Set()
 const childRequests=new Set(),childActions=new Set()
 const reply=value=>{if(process.stdout.destroyed||process.stdout.writableEnded)return;const b=Buffer.from(JSON.stringify(value)),h=Buffer.alloc(4);h.writeUInt32LE(b.length);process.stdout.write(Buffer.concat([h,b]))}
 const maintenance=new NativeBrowserMaintenance({send:reply,busy:()=>pending.size+childRequests.size+childActions.size,onCommit:()=>close(0)})
+if(!process.env.AUGMENTOR_BROWSER_OWNER_ENDPOINT&&observeLinuxMaintenance(maintenance,RELEASE.version)===false)process.exit(0)
 const owner=process.env.AUGMENTOR_BROWSER_OWNER_ENDPOINT?connectBrowserOwner({
   endpoint:process.env.AUGMENTOR_BROWSER_OWNER_ENDPOINT,nonce:process.env.AUGMENTOR_BROWSER_OWNER_NONCE,
   pid:Number(process.env.AUGMENTOR_BROWSER_OWNER_PID),root:process.env.AUGMENTOR_BROWSER_OWNER_ROOT,maintenance,
@@ -77,7 +82,7 @@ readFrames(process.stdin,first=>{
     }
     if(first.method==='augmentor/handshake'){
       compatible=first.params?.protocol===PRODUCT_PROTOCOL&&first.params?.version===RELEASE.version
-      reply(compatible?{id:first.id,result:{protocol:PRODUCT_PROTOCOL,version:RELEASE.version}}:{id:first.id,error:{message:'Extension and companion versions differ. Update both Augmentor components, reload the extension, then reconnect.'}});return
+      reply(compatible?{id:first.id,result:{protocol:PRODUCT_PROTOCOL,version:RELEASE.version,defaultHarness}}:{id:first.id,error:{message:'Extension and companion versions differ. Update both Augmentor components, reload the extension, then reconnect.'}});return
     }
     if(!compatible){reply({id:first.id,error:{message:'Check Augmentor component compatibility before connecting.'}});return}
     try{guardWorkspaceMethod(workspaceProfile,first.method,first.params??{})}catch(error){reply({id:first.id,error:{code:'PERMISSION_DENIED',message:error.message}});return}

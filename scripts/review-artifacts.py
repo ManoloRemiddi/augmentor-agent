@@ -49,7 +49,9 @@ for artifact in deb['artifacts']:
         assert office_engine.record()['files']['assets/soffice.wasm'] not in hashes.values()
         assert {'config/agent-persona.md','config/browser-recovery.md','release/product.json',
                 'dist/runtime/src/office-native-linux.py','dist/runtime/vendor/office-font-fallbacks/groups.json',
-                'apps/native/augmentor_linux/packaged_ah.py'}<=hashes.keys()
+                'apps/native/augmentor_linux/packaged_ah.py','scripts/setup-linux.py',
+                'services/dsh/bootstrap.py','services/dsh/privacy.yml','dsh/payload.json',
+                'dsh/node_modules/@deepseek-ai/dsh/lib/bin.js','licenses/dsh/npm-components.json'}<=hashes.keys()
         inventory=json.loads(included['licenses/native-components.json'])
         assert {'sharp','libvips'}<={item['component'] for item in inventory}
         for item in inventory:

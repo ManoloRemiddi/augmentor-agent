@@ -2,15 +2,15 @@
 
 # Debian packages: development preview
 
-The 0.2.16 candidate targets Debian 13 amd64. New profiles use Augmentor
-Harness (Pi). Existing DSH users keep their selection. The Desktop and
+The 0.2.17 candidate targets Debian 13 amd64. New profiles use DSH.
+Existing engine selections are preserved. The Desktop and
 Browser offer Handy dictation and text replies. See the [agent handoff](AGENT-HANDOFF.md)
 for release gates and [desktop control](DESKTOP-CONTROL.md) for platform limits.
 
 ## Components
 
 - `augmentor-runtime`: shared services, DSH adapters, the Chromium native companion
-  and application code. It includes the Pi runtime, a hash-pinned Node executable and locked npm
+  and application code. It includes DSH, Pi, a hash-pinned Node executable and locked npm
   dependencies. Requires Python and the declared system C/C++ libraries, not
   system Node/npm or Qt. Registers the host for conventional Chrome/Chromium.
 - `augmentor-desktop`: launcher, application-menu entry and desktop dependencies.
@@ -32,6 +32,8 @@ entrypoints, owned shortcut removal, updates and rollback.
 npm ci --ignore-scripts
 npm run check
 npm run build
+npm ci --prefix apps/mobile --ignore-scripts
+npm --prefix apps/mobile run build
 python3 scripts/package-debian.py
 bash scripts/debian-package-proof.sh
 ```
@@ -71,10 +73,13 @@ cleanup. Neither container proof is a full desktop VM certification.
 Install both local files through the distribution's package installer, or:
 
 ```sh
-sudo apt install --reinstall ./augmentor-runtime_0.2.16_amd64.deb ./augmentor-desktop_0.2.16_amd64.deb
+sudo apt install --reinstall ./augmentor-runtime_0.2.17_amd64.deb ./augmentor-desktop_0.2.17_amd64.deb
 ```
 
-For browser-only use, install the runtime package alone. The extension still needs
+For a new managed DSH profile use Desktop on a system with a running systemd
+user manager. Open Agent setup, start DSH and configure your own model.
+The package includes no model weights. Existing working connections can
+use the runtime package alone for Browser. The extension still needs
 its [preview loading step](BROWSER-DISTRIBUTION.md); store publication remains
 pending. Existing
 user-level native-host registrations can override the new system registration;
@@ -87,8 +92,9 @@ The package build/proof does not install or replace the developer's live app.
 The complete installer created a separate desktop selection for login and
 shortcuts. Replacing the two Debian packages leaves that selection unchanged.
 Keep the original verified 0.2.13 packages and back up your profile first.
-Finish work and close Augmentor windows before updating. For this migration
-the existing DSH service must be reachable during activation.
+Finish active work. Close the older Browser companion, Desktop and Remote.
+Stop the external DSH service and run `augmentor-maintenance prepare` as
+your ordinary desktop user. Keep these clients stopped through activation.
 
 After installing both matching packages, run these steps as the original
 desktop user, only for the standard complete installer paths shown here.
@@ -98,24 +104,26 @@ Stop if any step fails.
 (
   set -eu
   app=/usr/lib/augmentor
-  deploy="$app/scripts/desktop-deployment.py"
+  deploy=/usr/bin/augmentor-update
   data="$HOME/.local/share/augmentor"
   revision=$(python3 -c 'import json;print(json.load(open("/usr/lib/augmentor/release.json"))["source"]["commit"])')
-  staged=$(python3 -B "$deploy" stage "$app" --source-ref "$revision" \
+  staged=$("$deploy" stage "$app" --source-ref "$revision" \
     --python "$data/python/bin/python" --node "$app/node/bin/node")
-  python3 -B "$deploy" activate "$staged"
-  python3 -B "$deploy" status
+  "$deploy" activate "$staged"
+  "$deploy" status
 )
 ```
 
-Check that the selected version is 0.2.16 before reopening. To undo a
-successful activation, close the app and restore **both** original 0.2.13
-packages together. With the original DSH service available, run
-`python3 -B /usr/lib/augmentor/scripts/desktop-deployment.py rollback`
-as the desktop user and check `status` again. The desktop refuses to switch
-back while the system runtime is still on 0.2.16. If activation failed before
-the selection changed, restore the matching packages and check the selection
-without rolling it back a second time.
+Check that the selected version is 0.2.17 before reopening. Restart DSH,
+reload the unpacked extension, and check a saved chat in Desktop and Browser.
+To undo a successful activation, close all clients again and save the path
+of the selected 0.2.17 release shown by `/usr/bin/augmentor-update status`.
+Restore **both** original 0.2.13 packages together. Run
+`python3 -B "$staged/scripts/desktop-deployment.py" rollback` as the desktop
+user, with `staged` set to that saved 0.2.17 directory. Check the selection
+and restart DSH. If activation failed, first check whether the selection
+changed. See [recovery](DESKTOP-DEPLOYMENTS.md#linux-package-and-client-checks)
+for interrupted upgrades.
 
 Maintainers can run `bash scripts/prove-complete-migration.sh` after building
 the packages. The disposable Debian proof checks the original bundle hash,

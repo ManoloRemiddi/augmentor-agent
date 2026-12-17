@@ -1,0 +1,42 @@
+{
+  "node_modules/@deepseek-ai/node-addon-system-linux-x64/bin/glibc/system.node": {
+    "component": "@deepseek-ai/node-addon-system-linux-x64",
+    "version": "0.1.2",
+    "sha256": "54a9c25c05186c17520f6b7a5ced5f005752c08044c3eb76524cd517287600bc"
+  },
+  "node_modules/@deepseek-ai/node-addon-system-linux-x64/bin/landlock-run": {
+    "component": "@deepseek-ai/node-addon-system-linux-x64",
+    "version": "0.1.2",
+    "sha256": "a752bc72f111fcc573c3e61fb90fa544541dac0ca498d2e279e1630d7c659b31"
+  },
+  "node_modules/@img/sharp-libvips-linux-x64/lib/libvips-cpp.so.8.18.6": {
+    "component": "@img/sharp-libvips-linux-x64",
+    "version": "1.3.3",
+    "sha256": "536cee19ab906cb5185ad519bf87647693f5d7b55e608c92eb28607f89ca5125"
+  },
+  "node_modules/@img/sharp-linux-x64/lib/sharp-linux-x64-0.35.4.node": {
+    "component": "@img/sharp-linux-x64",
+    "version": "0.35.4",
+    "sha256": "649fd3c3f98401061963aa496976c21b120a67c382657d9a26a60df251a317e2"
+  },
+  "node_modules/@koromix/koffi-linux-x64/linux_x64/koffi.node": {
+    "component": "@koromix/koffi-linux-x64",
+    "version": "3.2.1",
+    "sha256": "e573c6838a4113937f92f15ef25526f1342ccc1a77bf130147bce158dcdabe30"
+  },
+  "node_modules/@vscode/ripgrep-linux-x64/bin/rg": {
+    "component": "@vscode/ripgrep-linux-x64",
+    "version": "1.18.0",
+    "sha256": "193906679498de4d939345b937fa24e0e69a03c244bd70c859f5e41232713f21"
+  },
+  "node_modules/node-addon-require-builtin-linux-x64-gnu/prebuilt/linux-x64-gnu-napi-v9.node": {
+    "component": "node-addon-require-builtin-linux-x64-gnu",
+    "version": "0.1.6",
+    "sha256": "ec78b442caffcce311c6a6cbbc4fead6d59a4b8cae5b5206c6c84994d68d5667"
+  },
+  "node_modules/node-pty/prebuilds/linux-x64/pty.node": {
+    "component": "node-pty",
+    "version": "1.2.0-beta.15",
+    "sha256": "123792d8f22f36d519b21dfb6f4b716f9b18b9e579085ea2840d0773d88d35fd"
+  }
+}

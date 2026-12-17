@@ -33,8 +33,8 @@ deploy = [sys.executable,'-B',app/'scripts/desktop-deployment.py']
 def exercise():
     before = json.loads(pointer.read_text())
     if phase == 'rollback':
-        assert before['version'] == '0.2.16'
-        subprocess.run([*deploy,'rollback'],check=True)
+        assert before['version'] == '0.2.17'
+        subprocess.run([sys.executable,'-B',Path(before['root'])/'scripts/desktop-deployment.py','rollback'],check=True)
         assert json.loads(pointer.read_text()) == json.loads(saved.read_text())
         print('Old login pointer and DSH configuration restored',flush=True)
         return
@@ -47,7 +47,7 @@ def exercise():
     subprocess.run([*deploy,'activate',release],check=True)
     now = json.loads(pointer.read_text())
     assert Path(now['root']) == release and now['sourceRef'] == revision
-    assert now['version'] == ('0.2.16' if phase == 'upgrade' else '0.2.13')
+    assert now['version'] == ('0.2.17' if phase == 'upgrade' else '0.2.13')
     if phase == 'upgrade':
         sys.path.insert(0,str(release/'apps/native'))
         from augmentor_linux.preferences import Preferences
@@ -57,6 +57,11 @@ def exercise():
         assert json.loads(pointer.read_text()) == now
         print('Mismatched downgrade refused safely',flush=True)
 
+
+if phase in ('upgrade','rollback'):
+    exercise()
+    assert config.read_bytes() == original.read_bytes()
+    sys.exit(0)
 
 proc = subprocess.Popen([node,cli.resolve(),'web','--no-open','--host','127.0.0.1','--port','3080'],
                         stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)

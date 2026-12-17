@@ -33,3 +33,24 @@ class SurfacePreferences(unittest.TestCase):
             self.assertEqual(surface.request({'action':'improve','text':'Draft','selection':{'provider':'fixture','model':'model'}})['text'],'Better')
             adapter.return_value.improve_prompt.assert_called_once_with('Draft','Shared template',{'provider':'fixture','model':'model'})
             adapter.return_value.call.assert_not_called()
+
+    def test_bundled_default_only_for_new_linux_and_windows_profiles(self):
+        from augmentor_linux import preferences
+        import json
+        with tempfile.TemporaryDirectory() as temp, patch.dict(os.environ, {
+                'AUGMENTOR_PI_CONFIG':temp, 'AUGMENTOR_WINDOW_ID':'main',
+                'AUGMENTOR_AH_CONNECTION':''}), patch.object(preferences,'legacy_dsh_configured',return_value=False):
+            root=Path(temp)
+            (root/'dsh').mkdir()
+            (root/'scripts').mkdir()
+            (root/'dsh/payload.json').write_text('{}')
+            for platform,helper in [('linux','setup-linux.py'),('win32','setup-windows.py')]:
+                self.assertFalse(preferences.bundled_dsh_default(root,platform))
+                (root/'scripts'/helper).touch()
+                self.assertTrue(preferences.bundled_dsh_default(root,platform))
+            self.assertFalse(preferences.bundled_dsh_default(root,'darwin'))
+            with patch.object(preferences,'bundled_dsh_default',return_value=True):
+                self.assertEqual(Preferences().values['harness'],'dsh')
+                for engine in ('pi','ah','codex','dsh'):
+                    (root/'appearance.json').write_text(json.dumps({'harness':engine}))
+                    self.assertEqual(Preferences().values['harness'],engine)
