@@ -77,6 +77,19 @@ class ManagedMacSetupTests(unittest.TestCase):
                 managed.run_service(self.state)
             execute.assert_called_once()
 
+    def test_launchd_selects_current_browser_after_privacy_policy(self):
+        self.provision()
+        overlay = self.root/'services/dsh/privacy.yml'
+        overlay.parent.mkdir(parents=True, exist_ok=True)
+        overlay.write_bytes((ROOT/'services/dsh/privacy.yml').read_bytes())
+        with patch.object(managed, 'ROOT', self.root), patch.object(sys, 'path', sys.path.copy()), \
+                patch.dict(sys.modules, {'lease': Mock()}), patch.object(os, 'execve') as execute, \
+                patch('dsh.browser_release.browser_overlay', return_value=['--patch', 'browser.json']) as browser:
+            managed.run_service(self.state)
+            browser.assert_called_once_with(self.root, self.state)
+            self.assertEqual(execute.call_args.args[1][2:8],
+                ['web', '--patch', str(overlay), '--patch', 'browser.json', '--no-open'])
+
     def test_private_credentials_managed_owner_and_repeat_without_reconfiguration(self):
         self.assertTrue(self.provision()['saved'])
         self.bootstrap.assert_called_once()

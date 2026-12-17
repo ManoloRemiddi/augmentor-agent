@@ -107,6 +107,7 @@ class LaunchAgent:
 
 
 def run_service(state):
+    from dsh.browser_release import browser_overlay
     private_directory(state)
     config = private_json(state/'runtime.json')
     if config.get('schema') != SCHEMA or config.get('appRoot') != str(ROOT) or config.get('home') != str(state/'home'):
@@ -125,7 +126,8 @@ def run_service(state):
     hold('runtime')
     node = ROOT/'node/bin/node'
     cli = (ROOT/'dsh/node_modules/.bin/dsh').resolve(strict=True)
-    os.execve(node, [str(node), str(cli), *web(ROOT, env), '--no-open', '--host', '127.0.0.1', '--port', str(config['port'])], env)
+    os.execve(node, [str(node), str(cli), *web(ROOT, env), *browser_overlay(ROOT, state),
+                      '--no-open', '--host', '127.0.0.1', '--port', str(config['port'])], env)
 
 
 def start_saved(saved):
