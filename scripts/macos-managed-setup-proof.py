@@ -82,6 +82,15 @@ def main():
             time.sleep(.2)
         raise AssertionError('Managed setup proof timed out.')
     try:
+        # Exercise the native host handshake before any engine is configured.
+        version = json.loads((root/'release/product.json').read_bytes())['version']
+        hello = json.dumps({'id': 1, 'method': 'augmentor/handshake',
+                            'params': {'protocol': 'augmentor/1', 'version': version}}).encode()
+        response = subprocess.run([root/'node/bin/node', root/'apps/browser/native-host.mjs'],
+            input=struct.pack('<I', len(hello)) + hello, capture_output=True, timeout=15, check=True).stdout
+        assert struct.unpack('<I', response[:4])[0] == len(response) - 4
+        assert json.loads(response[4:])['result']['defaultHarness'] == 'dsh'
+        report['freshBrowserDsh'] = True
         started = time.monotonic()
         install_request = {'action': 'install-runtime'} if args.engine_first else request
         result = managed.provision(root, state, install_request, agent=agent)

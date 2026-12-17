@@ -16,7 +16,7 @@ import {spawn} from 'node:child_process'
 import {loadProfile} from '../../services/workspaces/profiles.mjs'
 const workspaceProfile=loadProfile()
 const defaultHarness=workspaceProfile?.harness??(
-  ['linux','win32'].includes(process.platform)&&existsSync(new URL('../../dsh/payload.json',import.meta.url))?'dsh':'ah')
+  ['linux','win32','darwin'].includes(process.platform)&&existsSync(new URL('../../dsh/payload.json',import.meta.url))?'dsh':'ah')
 import {describeWorkspace} from '../../services/workspaces/capabilities.mjs'
 import {guardWorkspaceMethod,voiceEnabled,SDK_PROTOCOL} from '../../services/workspaces/policy.mjs'
 import {fileURLToPath} from 'node:url'

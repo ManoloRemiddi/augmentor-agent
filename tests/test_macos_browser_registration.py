@@ -66,6 +66,20 @@ class MacBrowserRegistrationTests(unittest.TestCase):
                     with self.assertRaises(ValueError):module.browser_data_directory(app,support)
             self.assertEqual(list(outside.iterdir()),[])
 
+    def test_brave_uses_chrome_native_hosts_without_changing_user_data(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            browser = self.browser(root, 'Brave Browser', 'BraveSoftware/Brave-Browser')
+            info = browser/'Contents/Info.plist'
+            metadata = plistlib.loads(info.read_bytes())
+            metadata['CFBundleIdentifier'] = 'com.brave.Browser'
+            info.write_bytes(plistlib.dumps(metadata))
+            support = root/'support'
+            profile = support/'BraveSoftware/Brave-Browser'
+            profile.mkdir(parents=True)
+            self.assertEqual(module.browser_data_directory(browser, support), support/'Google/Chrome')
+            self.assertFalse(any(profile.iterdir()))
+
     def test_selected_comet_prepares_correct_host_and_lifecycle_discovers_it(self):
         with tempfile.TemporaryDirectory() as temporary:
             root=Path(temporary);comet=self.browser(root);support=root/'support'

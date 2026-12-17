@@ -16,9 +16,9 @@ import uuid
 
 BROWSERS = {'chromium': 'Chromium', 'chrome': 'Google/Chrome',
             'chrome-for-testing': 'Google/ChromeForTesting'}
-# Comet 153 uses Chrome's native-host compatibility location even though its
-# browsing profiles live in Comet. Qualified by a real native-message exchange.
-NATIVE_HOST_OVERRIDES = {'ai.perplexity.comet': 'Google/Chrome'}
+# Brave and Comet use Chrome's native-host compatibility location. Their
+# browsing profiles remain in their own product directories.
+NATIVE_HOST_OVERRIDES = {'ai.perplexity.comet': 'Google/Chrome', 'com.brave.Browser': 'Google/Chrome'}
 
 
 def browser_application(app):
