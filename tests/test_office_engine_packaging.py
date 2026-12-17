@@ -7,6 +7,7 @@ import shutil
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -65,6 +66,8 @@ class OfficeEnginePackagingTests(unittest.TestCase):
             self.assertTrue((self.app / 'licenses' / notice).is_file(), notice)
         self.assertEqual(result, office.validate_bundle(self.app, require_public=False))
 
+    # This focused fixture has no DSH tree. Keep its independent rejection reachable.
+    @patch.dict(debian.dsh_stage, {'inventory': lambda app: {}})
     def test_actual_debian_gate_refuses_public_packaging_after_private_identity_passes(self):
         self.stage()
         with self.assertRaisesRegex(ValueError, 'Office public source/rebuild qualification remains open'):

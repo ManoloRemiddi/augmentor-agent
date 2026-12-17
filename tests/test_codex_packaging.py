@@ -4,6 +4,7 @@ import json
 from pathlib import Path
 import tempfile
 import unittest
+from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -51,6 +52,13 @@ class CodexPackagingTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'review packaging'):
             stage.codex_prerequisite(self.target)
 
+    def test_missing_dsh_inventory_blocks_packaging(self):
+        with self.assertRaises(FileNotFoundError) as failure:
+            debian.native_notices(self.target,{})
+        self.assertEqual(Path(failure.exception.filename),self.target/'licenses/dsh/npm-components.json')
+
+    # This focused fixture has no DSH tree. Keep its independent rejection reachable.
+    @patch.dict(debian.dsh_stage, {'inventory': lambda app: {}})
     def test_unknown_native_binary_still_blocks_the_debian_installer(self):
         binary = self.target / 'node_modules/unreviewed/tool'
         binary.parent.mkdir(parents=True); binary.write_bytes(b'\x7fELFunknown')
