@@ -56,6 +56,8 @@ jobs:
           npm ci --ignore-scripts --no-audit --no-fund
           npm run check
           npm run build
+          npm ci --prefix apps/mobile --ignore-scripts --no-audit --no-fund
+          npm --prefix apps/mobile run build
           python3 -m unittest discover -s tests -p test_complete_sources.py -v
           python3 scripts/package-browser.py
           python3 scripts/package-debian.py

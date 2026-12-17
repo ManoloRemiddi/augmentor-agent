@@ -32,6 +32,8 @@ entrypoints, owned shortcut removal, updates and rollback.
 npm ci --ignore-scripts
 npm run check
 npm run build
+npm ci --prefix apps/mobile --ignore-scripts
+npm --prefix apps/mobile run build
 python3 scripts/package-debian.py
 bash scripts/debian-package-proof.sh
 ```
