@@ -25,6 +25,9 @@ import win32pipe
 
 from .windows_identity import current_sid, identity_key, process_sid, security_attributes
 
+ERROR_BROKEN_PIPE = 109
+ERROR_NO_DATA = 232
+EARLY_DISCONNECT = (ERROR_BROKEN_PIPE, ERROR_NO_DATA)
 ERROR_IO_PENDING = 997
 ERROR_PIPE_CONNECTED = 535
 PIPE_REJECT_REMOTE_CLIENTS = 8
@@ -254,7 +257,15 @@ class PipeListener:
             64, 65536, 65536, 1000, security_attributes())
         pending = overlap()
         try:
-            status = win32pipe.ConnectNamedPipe(handle, pending)
+            try:
+                status = win32pipe.ConnectNamedPipe(handle, pending)
+            except pywintypes.error as error:
+                # A probe can open and close between CreateNamedPipe and
+                # ConnectNamedPipe. No I/O is pending. Preserve the client
+                # already being accepted and retire this instance next time.
+                if error.winerror not in EARLY_DISCONNECT:
+                    raise
+                status = error.winerror
         except BaseException:
             win32api.CloseHandle(pending.hEvent); handle.Close()
             raise
@@ -267,7 +278,13 @@ class PipeListener:
                 raise TimeoutError('No local client yet.')
             if result != win32event.WAIT_OBJECT_0:
                 raise OSError('Private pipe listener failed.')
-            win32file.GetOverlappedResult(self.handle, self.pending, False)
+            try:
+                win32file.GetOverlappedResult(self.handle, self.pending, False)
+            except pywintypes.error as error:
+                if error.winerror not in EARLY_DISCONNECT:
+                    raise
+                self.status = error.winerror
+        disconnected = self.status in EARLY_DISCONNECT
         connection = PipeSocket(self.handle, server=True)
         win32api.CloseHandle(self.pending.hEvent)
         self.handle = None
@@ -275,6 +292,8 @@ class PipeListener:
             # Keep an instance alive continuously so another process cannot
             # replace our name between accepting two clients.
             self._next()
+            if disconnected:
+                raise ConnectionAbortedError('The local peer disconnected before authentication.')
             try:
                 connection.verify_peer()
             except (pywintypes.error, ConnectionError) as error:
@@ -293,7 +312,7 @@ class PipeListener:
                     cancel_all(self.handle)
                     win32file.GetOverlappedResult(self.handle, self.pending, True)
                 except pywintypes.error as error:
-                    if error.winerror not in (995, 1168, 109):
+                    if error.winerror not in (995, 1168, *EARLY_DISCONNECT):
                         raise
         finally:
             self.handle.Close(); win32api.CloseHandle(self.pending.hEvent); self.handle = None

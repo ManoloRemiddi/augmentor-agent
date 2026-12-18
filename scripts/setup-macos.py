@@ -23,6 +23,7 @@ ROOT = Path(__file__).resolve().parents[1]
 LABEL = 'com.augmentor.Agent.DSH'
 sys.path.insert(0, str(ROOT/'services'))
 from dsh import managed as common
+from dsh.privacy import web
 from dsh.managed import SCHEMA, BUNDLES, load_complete, initialize_voice, probe_model
 from platform_adapters.private_files import require_directory as private_directory, read_json as private_json, atomic_json
 
@@ -106,6 +107,7 @@ class LaunchAgent:
 
 
 def run_service(state):
+    from dsh.browser_release import browser_overlay
     private_directory(state)
     config = private_json(state/'runtime.json')
     if config.get('schema') != SCHEMA or config.get('appRoot') != str(ROOT) or config.get('home') != str(state/'home'):
@@ -115,7 +117,7 @@ def run_service(state):
     sys.path.insert(0, str(ROOT/'services/lifecycle'))
     from lease import hold
     env = {**os.environ, **config['environment'], 'DSH_HOME': config['home'],
-           'DSH_TELEMETRY_MODE': 'DISABLED', 'AUGMENTOR_MODEL_API_KEY': config['apiKey'],
+           'AUGMENTOR_MODEL_API_KEY': config['apiKey'],
            'PYTHONDONTWRITEBYTECODE': '1'}
     env.pop('NODE_OPTIONS', None); env.pop('NODE_PATH', None)
     env['PATH'] = os.pathsep.join([str(ROOT/'node/bin'), str(ROOT/'python/bin'),
@@ -124,7 +126,8 @@ def run_service(state):
     hold('runtime')
     node = ROOT/'node/bin/node'
     cli = (ROOT/'dsh/node_modules/.bin/dsh').resolve(strict=True)
-    os.execve(node, [str(node), str(cli), 'web', '--no-open', '--host', '127.0.0.1', '--port', str(config['port'])], env)
+    os.execve(node, [str(node), str(cli), *web(ROOT, env), *browser_overlay(ROOT, state),
+                      '--no-open', '--host', '127.0.0.1', '--port', str(config['port'])], env)
 
 
 def start_saved(saved):

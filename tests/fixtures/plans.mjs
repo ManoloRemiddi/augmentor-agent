@@ -18,8 +18,11 @@ export async function until(fn,label,ms=15000){const end=Date.now()+ms;while(Dat
 export async function planFixture(t,{policy='danger-full-access',goalMode,jobMode,desktopMode,questionMode=false,planMode=false,permissionMode=false,forcePrompt=false,voiceMode,metricsMode=false,attachmentMode=false,localRouteMode}={}){
  // The resolved per-user Darwin temp path can push shared-state/dual-memory.sock
  // beyond sockaddr_un. Keep a private mkdtemp profile under the short system root.
- const fixtureTemp=process.platform==='darwin'?'/private/tmp':tmpdir();
- const root=await realpath(process.platform==='win32'?privateDir(join(tmpdir(),'augmentor-plan-'+crypto.randomUUID())):await mkdtemp(join(fixtureTemp,'augmentor-plan-'))),config=join(root,'config'),state=join(root,'state'),workspace=join(root,'work');
+ // Keep durable fixtures off the hosted Windows system volume. Use one
+ // resolved parent for the private ACL, child processes and cleanup guard.
+ const hostedWindows=(process.platform==='win32'&&process.env.GITHUB_ACTIONS==='true'&&process.env.RUNNER_ENVIRONMENT==='github-hosted');
+ const fixtureTemp=hostedWindows?await realpath(process.env.RUNNER_TEMP):process.platform==='darwin'?'/private/tmp':tmpdir();
+ const root=await realpath(process.platform==='win32'?privateDir(join(fixtureTemp,'augmentor-plan-'+crypto.randomUUID())):await mkdtemp(join(fixtureTemp,'augmentor-plan-'))),config=join(root,'config'),state=join(root,'state'),workspace=join(root,'work');
  const runtime=join(root,'runtime');for(const path of [join(config,'agent'),workspace,runtime])privateDir(path);
  const desktop=desktopMode?await desktopJobPeer(runtime,state,desktopMode):undefined;
  if(forcePrompt){const extension=join(root,'authored-force-prompt.mjs');await writeFile(extension,"export default pi=>pi.on('before_agent_start',event=>({systemPrompt:event.systemPrompt+'\\n\\nAUTHORED_FORCED_PROMPT'}));\n");atomicJson(join(config,'resources.json'),{sources:[extension],skills:[]});}
@@ -131,6 +134,7 @@ export async function planFixture(t,{policy='danger-full-access',goalMode,jobMod
  atomicJson(join(config,'settings.json'),{revision:0,defaultPreset:policy,pinned:[],hidden:[],defaultModel:selection,observation:{capturePayloads:true}});
  const env=Object.fromEntries(Object.entries(process.env).filter(([k])=>!/^(AUGMENTOR_|DSH_|PI_)/.test(k)));
  Object.assign(env,{HOME:root,XDG_CONFIG_HOME:join(root,'xdg-config'),XDG_STATE_HOME:join(root,'xdg-state'),XDG_DATA_HOME:join(root,'xdg-data'),XDG_CACHE_HOME:join(root,'xdg-cache'),XDG_RUNTIME_DIR:runtime,AUGMENTOR_PI_CONFIG:config,AUGMENTOR_PI_STATE:state,AUGMENTOR_SHARED_STATE:join(root,'shared-state'),AUGMENTOR_SHARED_DATA:join(root,'shared-data'),AUGMENTOR_PI_LINUX_TOOLS:desktopMode||questionMode?'1':'0',AUGMENTOR_DESKTOP_NO_AUTOSTART:'1',AUGMENTOR_HARNESS:'1',PI_OFFLINE:'1'});
+ if(hostedWindows)Object.assign(env,{TEMP:fixtureTemp,TMP:fixtureTemp});
  if(localRouteMode)env.AUGMENTOR_PI_LLAMA_CPP_PROVIDERS='fixture';
  if(voiceMode)env.RESONANT_VOICE_HOME=voiceMode.home;
  // Keep only the explicitly resolved component interpreter in this private
@@ -144,7 +148,7 @@ export async function planFixture(t,{policy='danger-full-access',goalMode,jobMod
  const source=resolve(process.env.AUGMENTOR_PI_TEST_ROOT??'.');
  async function start(){
   const profile=process.env.AUGMENTOR_TEST_HOST_TIMING==='1'||
-   (process.platform==='win32'&&process.env.GITHUB_ACTIONS==='true'&&process.env.RUNNER_ENVIRONMENT==='github-hosted');
+   hostedWindows;
   const preload=profile?['--import',new URL('./host-timing.mjs',import.meta.url).href]:[];
   errors='';child=spawn(process.execPath,[...preload,join(source,'dist/runtime/src/main.js')],{env,cwd:workspace,stdio:['ignore','pipe','pipe']});children.push(child);let ready=false;
   child.stdout.on('data',data=>{for(const line of String(data).split('\n'))try{

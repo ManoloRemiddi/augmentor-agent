@@ -106,6 +106,16 @@ jobs:
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           npm run build
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
+      - name: Compare durable system and job scratch writes
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: |
+          & outputs/payload/python/python.exe -I -B .github/ci/windows-storage.py
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+      - name: Record x64 runner load around source command tests
+        if: ${{ !cancelled() && steps.build.outcome == 'success' && matrix.arch == 'x64' }}
+        continue-on-error: true
+        timeout-minutes: 2
+        run: ./.github/ci/windows-load.ps1 -Phase source
       - name: Qualify actual Pi command jobs and detached descendants
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         env:
@@ -149,6 +159,26 @@ jobs:
           & outputs/payload/python/python.exe -Xutf8 -B -m unittest discover -s tests -p test_windows_build_alias.py -v
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           & outputs/payload/python/python.exe -I -Xutf8 -B scripts/stage-windows-application.py --root outputs/payload --arch ${{ matrix.arch }}
+      - name: Record x64 runner load around packaged command tests
+        if: ${{ !cancelled() && steps.application.outcome == 'success' && matrix.arch == 'x64' }}
+        continue-on-error: true
+        timeout-minutes: 2
+        run: ./.github/ci/windows-load.ps1 -Phase packaged
+      - name: Qualify the assembled Pi command producer and kernel Stop
+        if: ${{ !cancelled() && steps.application.outcome == 'success' }}
+        env:
+          AUGMENTOR_EPHEMERAL_WINDOWS_RUNNER: '1'
+        run: |
+          $env:AUGMENTOR_PI_TEST_ROOT = "$PWD/outputs/payload"
+          $env:AUGMENTOR_PYTHON = "$PWD/outputs/payload/python/python.exe"
+          & outputs/payload/python/python.exe -Xutf8 -B -m unittest discover -s tests -p test_shell_job.py -v
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          # Independent packaged hosts can stall the shared runner beyond the
+          # Stop deadline. Keep concurrent jobs inside each suite and four-way
+          # source stress above. Manual load runs retain the two-file probe.
+          $files = ${{ inputs.packaged_stress && 2 || 1 }}
+          & outputs/payload/node/node.exe --test --test-concurrency=$files tests/windows-shell-frames.test.mjs tests/pi-windows-jobs.test.mjs tests/pi-jobs.test.mjs tests/windows-memory-activity.test.mjs
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
       - name: Race Desktop and Browser Harness startup and preserve unsent drafts
         if: ${{ !cancelled() && steps.application.outcome == 'success' }}
         run: |
@@ -173,21 +203,17 @@ jobs:
           $env:AUGMENTOR_PYTHON = "$PWD/outputs/payload/python/python.exe"
           & outputs/payload/node/node.exe --test tests/pi-privacy.test.mjs
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
-      - name: Qualify the assembled Pi command producer and kernel Stop
+      - name: Verify two more independent packaged memory rounds
         if: ${{ !cancelled() && steps.application.outcome == 'success' }}
         env:
           AUGMENTOR_EPHEMERAL_WINDOWS_RUNNER: '1'
         run: |
           $env:AUGMENTOR_PI_TEST_ROOT = "$PWD/outputs/payload"
           $env:AUGMENTOR_PYTHON = "$PWD/outputs/payload/python/python.exe"
-          & outputs/payload/python/python.exe -Xutf8 -B -m unittest discover -s tests -p test_shell_job.py -v
-          if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          # Independent packaged hosts can stall the shared runner beyond the
-          # Stop deadline. Keep concurrent jobs inside each suite and four-way
-          # source stress above. Manual load runs retain the two-file probe.
-          $files = ${{ inputs.packaged_stress && 2 || 1 }}
-          & outputs/payload/node/node.exe --test --test-concurrency=$files tests/windows-shell-frames.test.mjs tests/pi-windows-jobs.test.mjs tests/pi-jobs.test.mjs tests/windows-memory-activity.test.mjs
-          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          foreach ($round in 2,3) {
+            & outputs/payload/node/node.exe --test tests/windows-memory-activity.test.mjs
+            if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          }
       - name: Exercise the actual bundled dictation broker and private state
         if: ${{ !cancelled() && steps.application.outcome == 'success' }}
         env:
