@@ -379,7 +379,7 @@ index 44363d4..bc954ae 100644
          settings_schema_version: default_settings_schema_version(),
          bindings,
          shortcut_activation: ShortcutActivation::default(),
-@@ -970,7 +970,33 @@ pub fn get_default_settings() -> AppSettings {
+@@ -970,7 +970,38 @@ pub fn get_default_settings() -> AppSettings {
          vad_enabled: default_vad_enabled(),
          vad_backend: VadBackend::default(),
          overlay_style: default_overlay_style(),
@@ -405,7 +405,12 @@ index 44363d4..bc954ae 100644
 +        defaults.overlay_position = OverlayPosition::Bottom;
 +        defaults.overlay_style = OverlayStyle::Minimal;
 +        if let Some(binding) = defaults.bindings.get_mut("transcribe") {
-+            binding.current_binding = if cfg!(target_os = "macos") { "ctrl+shift+space" } else { "ctrl+space" }.into();
++            binding.current_binding = if cfg!(target_os = "macos") {
++                "ctrl+shift+space"
++            } else {
++                "ctrl+space"
++            }
++            .into();
 +            binding.default_binding = binding.current_binding.clone();
 +        }
      }
