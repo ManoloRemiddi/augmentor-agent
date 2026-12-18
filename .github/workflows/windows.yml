@@ -149,6 +149,42 @@ jobs:
           & outputs/payload/python/python.exe -Xutf8 -B -m unittest discover -s tests -p test_windows_build_alias.py -v
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           & outputs/payload/python/python.exe -I -Xutf8 -B scripts/stage-windows-application.py --root outputs/payload --arch ${{ matrix.arch }}
+      # Let assembly I/O settle before measuring the real packaged deadlines.
+      # Never gate the tests on counter availability or a quiet runner.
+      - name: Record x64 runner load around packaged command tests
+        if: ${{ !cancelled() && steps.application.outcome == 'success' && matrix.arch == 'x64' }}
+        continue-on-error: true
+        timeout-minutes: 2
+        run: |
+          New-Item -ItemType Directory -Force outputs/evidence | Out-Null
+          Get-Process -Name node,chrome,msedge,python,MsMpEng -ErrorAction SilentlyContinue |
+            Group-Object ProcessName | Select-Object Name,Count
+          $counters = @('\Processor(_Total)\% Processor Time', '\PhysicalDisk(_Total)\Current Disk Queue Length', '\Memory\Available MBytes')
+          $quiet = 0
+          $until = [DateTime]::UtcNow.AddSeconds(60)
+          while ($quiet -lt 3 -and [DateTime]::UtcNow -lt $until) {
+            $sample = (Get-Counter -Counter $counters).CounterSamples.CookedValue
+            Write-Host ('CPU {0:N1}% disk queue {1} free MiB {2}' -f $sample[0],$sample[1],$sample[2])
+            $quiet = if ($sample[0] -lt 50 -and $sample[1] -lt 2) { $quiet + 1 } else { 0 }
+          }
+          $argsList = ($counters | ForEach-Object { '"' + $_ + '"' }) -join ' '
+          $monitor = Start-Process typeperf.exe -ArgumentList "$argsList -si 1 -sc 420 -o outputs\evidence\pi-load.csv" -PassThru
+          $monitor.PriorityClass = 'BelowNormal'
+      - name: Qualify the assembled Pi command producer and kernel Stop
+        if: ${{ !cancelled() && steps.application.outcome == 'success' }}
+        env:
+          AUGMENTOR_EPHEMERAL_WINDOWS_RUNNER: '1'
+        run: |
+          $env:AUGMENTOR_PI_TEST_ROOT = "$PWD/outputs/payload"
+          $env:AUGMENTOR_PYTHON = "$PWD/outputs/payload/python/python.exe"
+          & outputs/payload/python/python.exe -Xutf8 -B -m unittest discover -s tests -p test_shell_job.py -v
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          # Independent packaged hosts can stall the shared runner beyond the
+          # Stop deadline. Keep concurrent jobs inside each suite and four-way
+          # source stress above. Manual load runs retain the two-file probe.
+          $files = ${{ inputs.packaged_stress && 2 || 1 }}
+          & outputs/payload/node/node.exe --test --test-concurrency=$files tests/windows-shell-frames.test.mjs tests/pi-windows-jobs.test.mjs tests/pi-jobs.test.mjs tests/windows-memory-activity.test.mjs
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
       - name: Race Desktop and Browser Harness startup and preserve unsent drafts
         if: ${{ !cancelled() && steps.application.outcome == 'success' }}
         run: |
@@ -172,21 +208,6 @@ jobs:
           $env:AUGMENTOR_PI_TEST_ROOT = "$PWD/outputs/payload"
           $env:AUGMENTOR_PYTHON = "$PWD/outputs/payload/python/python.exe"
           & outputs/payload/node/node.exe --test tests/pi-privacy.test.mjs
-          if ($LASTEXITCODE) { exit $LASTEXITCODE }
-      - name: Qualify the assembled Pi command producer and kernel Stop
-        if: ${{ !cancelled() && steps.application.outcome == 'success' }}
-        env:
-          AUGMENTOR_EPHEMERAL_WINDOWS_RUNNER: '1'
-        run: |
-          $env:AUGMENTOR_PI_TEST_ROOT = "$PWD/outputs/payload"
-          $env:AUGMENTOR_PYTHON = "$PWD/outputs/payload/python/python.exe"
-          & outputs/payload/python/python.exe -Xutf8 -B -m unittest discover -s tests -p test_shell_job.py -v
-          if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          # Independent packaged hosts can stall the shared runner beyond the
-          # Stop deadline. Keep concurrent jobs inside each suite and four-way
-          # source stress above. Manual load runs retain the two-file probe.
-          $files = ${{ inputs.packaged_stress && 2 || 1 }}
-          & outputs/payload/node/node.exe --test --test-concurrency=$files tests/windows-shell-frames.test.mjs tests/pi-windows-jobs.test.mjs tests/pi-jobs.test.mjs tests/windows-memory-activity.test.mjs
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
       - name: Exercise the actual bundled dictation broker and private state
         if: ${{ !cancelled() && steps.application.outcome == 'success' }}
