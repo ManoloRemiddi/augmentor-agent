@@ -83,6 +83,75 @@ class WindowsPipeTests(unittest.TestCase):
                     server.shutdown(); worker.join(timeout=5)
                     self.assertFalse(worker.is_alive())
 
+    def test_probe_closes_before_connect_without_losing_either_neighbor(self):
+        from unittest.mock import patch
+        from platform_adapters import windows_pipe as pipe
+        import pywintypes
+        connect = pipe.win32pipe.ConnectNamedPipe
+        with tempfile.TemporaryDirectory() as temporary:
+            endpoint = Path(temporary)/'companion.sock'
+            listener = pipe.PipeListener(endpoint)
+            def close_before_connect(handle, pending):
+                # Only control ordering. The client, disconnect, and server
+                # completion all use the real kernel, including ERROR_NO_DATA.
+                with pipe.PipeSocket() as probe:
+                    probe.settimeout(2)
+                    probe.connect(endpoint)
+                return connect(handle, pending)
+            try:
+                with pipe.PipeSocket() as first:
+                    first.settimeout(2)
+                    first.connect(endpoint)
+                    with patch.object(pipe.win32pipe, 'ConnectNamedPipe', close_before_connect):
+                        server, _ = listener.accept(2)
+                    with server:
+                        self.assertEqual(listener.status, pipe.ERROR_NO_DATA)
+                        server.settimeout(2)
+                        first.sendall(b'first')
+                        self.assertEqual(server.recv(5), b'first')
+                        server.sendall(b'ok')
+                        self.assertEqual(first.recv(2), b'ok')
+                with self.assertRaises(pywintypes.error):
+                    pipe.PipeListener(endpoint)
+                with self.assertRaises(ConnectionAbortedError):
+                    listener.accept(2)
+                with pipe.PipeSocket() as last:
+                    last.settimeout(2)
+                    last.connect(endpoint)
+                    server, _ = listener.accept(2)
+                    with server:
+                        self.assertEqual(server.verify_peer(), os.getpid())
+                        server.sendall(b'next')
+                        self.assertEqual(last.recv(4), b'next')
+            finally:
+                listener.close()
+
+    def test_simulated_broken_pipe_at_pending_completion_rearms_listener(self):
+        from unittest.mock import patch
+        from platform_adapters import windows_pipe as pipe
+        import pywintypes
+        complete = pipe.win32file.GetOverlappedResult
+        def broken(*args):
+            complete(*args)  # Drain the real operation before injecting the error.
+            raise pywintypes.error(pipe.ERROR_BROKEN_PIPE, 'GetOverlappedResult', 'disconnected')
+        with tempfile.TemporaryDirectory() as temporary:
+            endpoint = Path(temporary)/'companion.sock'
+            listener = pipe.PipeListener(endpoint)
+            try:
+                with pipe.PipeSocket() as client:
+                    client.settimeout(2)
+                    client.connect(endpoint)
+                    with patch.object(pipe.win32file, 'GetOverlappedResult', broken):
+                        with self.assertRaises(ConnectionAbortedError):
+                            listener.accept(2)
+                with pipe.PipeSocket() as client:
+                    client.settimeout(2)
+                    client.connect(endpoint)
+                    server, _ = listener.accept(2)
+                    server.close()
+            finally:
+                listener.close()
+
     def test_existing_pipe_name_is_not_taken_over(self):
         from platform_adapters.windows_pipe import PipeListener
         import pywintypes
