@@ -1,6 +1,25 @@
 <!-- Copyright © 2026 Manolo Remiddi · SPDX-License-Identifier: LicenseRef-Augmentor-MIT-Resale-1.0 -->
 
-## 0.2.17 preview qualification
+## 0.2.18 preview · 18 December 2026
+
+See [versions and verified downloads](PREVIEW-UPDATES.md) for Desktop and
+Browser. Users of earlier versions need one manual upgrade. The app never
+runs a downloaded installer automatically. New Mac profiles use Control +
+Shift + Space for Handy. Check the saved shortcut in dictation settings.
+
+[PR 70](https://github.com/ManoloRemiddi/augmentor-agent/pull/70) passed
+33 checks at `d8b71e78`. The [Debian, Browser and Mac packages](https://github.com/ManoloRemiddi/augmentor-agent/actions/runs/50293044694)
+and [Windows installers](https://github.com/ManoloRemiddi/augmentor-agent/actions/runs/50293049129)
+came from that revision. Clean Windows installation and the 0.2.17 upgrade
+and rollback used separate test accounts on Windows 11 x64. The hosted
+ARM64 installer passed the same version sequence. The hosted x64 installer
+check verified rejection of an older OS. The Debian package checks exercised
+older migration baselines. On Apple silicon an isolated copy upgraded from
+0.2.17, rolled back and upgraded again. Local DSH restored the conversation
+and Handy transcribed synthetic speech. These checks do not qualify live
+microphone insertion, Gatekeeper approval or unattended installation.
+
+## 0.2.17 preview qualification (historical)
 
 New bundled Linux and Windows profiles use DSH. Existing choices take priority.
 See [upgrade checks](DESKTOP-DEPLOYMENTS.md#linux-package-and-client-checks)
