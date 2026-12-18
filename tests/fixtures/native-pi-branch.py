@@ -39,18 +39,25 @@ def settled(window,sid):
 def click_anchor(window,action,seq):
     index=next(index for index,event in window.message_events.items() if event['seq']==seq)
     href='augmentor-'+action+':'+str(index)
-    window.render_messages();app.processEvents();document=window.transcript.document();block=document.begin()
-    while block.isValid():
-        fragments=block.begin()
-        while not fragments.atEnd():
-            fragment=fragments.fragment();fragments+=1
-            if not fragment.isValid() or fragment.charFormat().anchorHref()!=href:continue
-            cursor=QTextCursor(document);cursor.setPosition(fragment.position());window.transcript.setTextCursor(cursor);window.transcript.ensureCursorVisible();app.processEvents()
-            rect=window.transcript.cursorRect(cursor);point=QPoint(rect.left()+4,rect.center().y())
-            assert window.transcript.anchorAt(point)==href,(href,window.transcript.anchorAt(point))
-            QTest.mouseClick(window.transcript.viewport(),Qt.MouseButton.LeftButton,pos=point);return
-        block=block.next()
-    raise AssertionError('Visible message anchor missing: '+href)
+    # Session recovery publishes history before the queued busy signal
+    # enables actions. Wait for the real transcript repaint without forcing it.
+    def click_when_visible():
+        document=window.transcript.document()
+        block=document.begin()
+        while block.isValid():
+            fragments=block.begin()
+            while not fragments.atEnd():
+                fragment=fragments.fragment();fragments+=1
+                if not fragment.isValid() or fragment.charFormat().anchorHref()!=href:continue
+                cursor=QTextCursor(document);cursor.setPosition(fragment.position())
+                window.transcript.setTextCursor(cursor);window.transcript.ensureCursorVisible()
+                rect=window.transcript.cursorRect(cursor);point=QPoint(rect.left()+4,rect.center().y())
+                if window.transcript.anchorAt(point)!=href:return False
+                QTest.mouseClick(window.transcript.viewport(),Qt.MouseButton.LeftButton,pos=point)
+                return True
+            block=block.next()
+        return False
+    until(click_when_visible,'visible message anchor '+href)
 
 def send(window,text):
     window.composer.setPlainText(text);QTest.keyClick(window.composer,Qt.Key.Key_Return)
