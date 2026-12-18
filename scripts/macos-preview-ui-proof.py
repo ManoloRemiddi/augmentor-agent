@@ -21,6 +21,11 @@ def verify(root, work, out):
     environment = {**os.environ, 'AUGMENTOR_PYTHON':str(root/'python/bin/python3'),
                    'AUGMENTOR_PI_NODE':str(root/'node/bin/node')}
     environment.pop('QT_QPA_PLATFORM',None)
+    status = json.loads(subprocess.check_output([
+        root/'node/bin/node', root/'apps/browser/shared/updates.mjs',
+        json.dumps({'action':'status'})], timeout=25, env=environment))
+    assert status['running'] == json.loads((root/'release.json').read_text())['version']
+    assert status['weekly'] is False
     ipc = Path(environment['XDG_RUNTIME_DIR'])/'augmentor-linux-pi-release-proof.sock'
     launch = ['open','-n','-W','--stdout',str(out/'desktop.stdout'),'--stderr',str(out/'desktop.stderr')]
     for key,value in environment.items():

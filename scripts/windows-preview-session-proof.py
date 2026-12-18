@@ -7,6 +7,7 @@ import os
 from pathlib import Path
 import runpy
 import socket
+import subprocess
 import sys
 import threading
 import time
@@ -28,6 +29,12 @@ work=Path(os.environ['LOCALAPPDATA'])/'Augmentor'
 state=owner.managed_directory()
 expected = {'clean':'0.2.18','initial':'0.2.17','upgrade':'0.2.18','rollback':'0.2.17'}
 assert release['version']==expected[phase] and release['customerDistribution'] is True
+if phase in ('clean','upgrade'):
+    status = json.loads(subprocess.check_output([
+        root/'node/node.exe', root/'apps/browser/shared/updates.mjs',
+        json.dumps({'action':'status'})], timeout=25))
+    assert status['running'] == json.loads((root/'release.json').read_text())['version']
+    assert status['weekly'] is False
 from augmentor_linux.preferences import Preferences
 if phase=='clean':
     assert Preferences().values['harness']=='dsh'

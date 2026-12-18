@@ -46,6 +46,12 @@ def exercise():
                    '--python',data/'python/bin/python','--node',node],text=True).strip())
     subprocess.run([*deploy,'activate',release],check=True)
     now = json.loads(pointer.read_text())
+    if phase == 'upgrade':
+        status = json.loads(subprocess.check_output([
+            release/'node/bin/node', release/'apps/browser/shared/updates.mjs',
+            json.dumps({'action':'status'})], timeout=25))
+        assert status['running'] == json.loads((release/'release.json').read_text())['version']
+        assert status['weekly'] is False
     assert Path(now['root']) == release and now['sourceRef'] == revision
     assert now['version'] == ('0.2.18' if phase == 'upgrade' else '0.2.13')
     if phase == 'upgrade':
