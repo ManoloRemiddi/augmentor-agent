@@ -33,7 +33,7 @@ deploy = [sys.executable,'-B',app/'scripts/desktop-deployment.py']
 def exercise():
     before = json.loads(pointer.read_text())
     if phase == 'rollback':
-        assert before['version'] == '0.2.17'
+        assert before['version'] == '0.2.18'
         subprocess.run([sys.executable,'-B',Path(before['root'])/'scripts/desktop-deployment.py','rollback'],check=True)
         assert json.loads(pointer.read_text()) == json.loads(saved.read_text())
         print('Old login pointer and DSH configuration restored',flush=True)
@@ -47,7 +47,7 @@ def exercise():
     subprocess.run([*deploy,'activate',release],check=True)
     now = json.loads(pointer.read_text())
     assert Path(now['root']) == release and now['sourceRef'] == revision
-    assert now['version'] == ('0.2.17' if phase == 'upgrade' else '0.2.13')
+    assert now['version'] == ('0.2.18' if phase == 'upgrade' else '0.2.13')
     if phase == 'upgrade':
         sys.path.insert(0,str(release/'apps/native'))
         from augmentor_linux.preferences import Preferences

@@ -64,6 +64,9 @@ class Window(QWidget):
         self.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground)
         scaled(self).setMinimumSize(364,364);self.resize(424,484)
         self.preferences=Preferences(not preview)
+        if not preview and current_name()=='main':
+            from .updates import start_schedule
+            start_schedule(self)
         self.voice_configuration=None
         self.voice_status_check=False
         if preview:self.preferences.values['ui_scale']=self.ui_scale.base

@@ -252,8 +252,10 @@ class SettingsPanel(QWidget):
     def version_button(self, layout):
         from .panels import UpdatesDialog
         button = self.action(layout, f'Augmentor {__version__}  ·  Updates  ›',
-                             lambda: self.open_editor('Versions & updates', lambda: UpdatesDialog(self.owner)),
+                             lambda: self.open_editor('Versions & updates', lambda: UpdatesDialog(self.owner), back='agent'),
                              'running-version')
+        if getattr(self.owner,'available_version',None):
+            button.setText(f'Augmentor {__version__}  ·  Update available  ›')
         button.setFlat(True)
         button.setToolTip('Running version and update options')
         scaled(button).setStyleSheet('font-size:12px;padding:3px 0;text-align:left;')

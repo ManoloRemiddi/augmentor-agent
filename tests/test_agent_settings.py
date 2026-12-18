@@ -42,6 +42,31 @@ class AgentSettingsTests(unittest.TestCase):
         self.addCleanup(self.dialog.deleteLater); self.addCleanup(self.owner.deleteLater)
     def click(self, name):
         button=self.dialog.findChild(QPushButton,name); self.assertIsNotNone(button); QTest.mouseClick(button,Qt.MouseButton.LeftButton); self.app.processEvents()
+    def test_version_opens_updates_and_requires_an_explicit_download(self):
+        from augmentor_linux import __version__
+        button=self.dialog.findChild(QPushButton,'running-version')
+        self.assertIn(__version__,button.text())
+        calls=[]
+        def operation(action,**values):
+            calls.append((action,values))
+            return dict(running=__version__,message='Synthetic',weekly=False,
+                        version='2.1.0',issued=77,size=1500000,available=action=='check')
+        with patch('augmentor_linux.updates.request',side_effect=operation):
+            self.click('running-version')
+            editor=self.dialog.editor
+            self.assertIn(__version__,editor.info.text())
+            self.assertTrue(editor.download.isHidden())
+            self.assertEqual(calls,[('status',{})])
+            editor.check.click()
+            self.assertFalse(editor.download.isHidden())
+            self.assertEqual(len(calls),2)
+            editor.download.click()
+            self.assertEqual(calls[-1],('download',{'version':'2.1.0','issued':77}))
+            editor.weekly.click()
+            self.assertEqual(calls[-1],('weekly',{'enabled':True}))
+            editor.done_button.click()
+            self.assertIs(self.dialog.stack.currentWidget(),self.dialog.pages['agent'])
+
     def test_more_opens_index_with_retained_categories_and_no_footer_entry(self):
         QTest.mouseClick(self.dialog.nav['all'],Qt.MouseButton.LeftButton); self.app.processEvents()
         self.assertIs(self.dialog.stack.currentWidget(),self.dialog.pages['all'])

@@ -86,6 +86,14 @@ readFrames(process.stdin,first=>{
     }
     if(!compatible){reply({id:first.id,error:{message:'Check Augmentor component compatibility before connecting.'}});return}
     try{guardWorkspaceMethod(workspaceProfile,first.method,first.params??{})}catch(error){reply({id:first.id,error:{code:'PERMISSION_DENIED',message:error.message}});return}
+    if(first.method==='augmentor/updates'&&!workspaceProfile){
+      shared(first.id,async()=>{
+        const {updates,safeMessage}=await import('./shared/updates.mjs')
+        try{return await updates(first.params??{},RELEASE.version)}
+        catch(error){throw Error(safeMessage(error))}
+      })
+      return
+    }
     // Shared prompts work even while harness discovery/connection is unavailable.
     if(first.method==='augmentor/surface'){shared(first.id,()=>surfaceRequest(first.params??{}));return}
     if(first.method==='augmentor/dsh'){shared(first.id,()=>dshSetup(first.params??{}));return}

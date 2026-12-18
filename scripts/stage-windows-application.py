@@ -90,7 +90,7 @@ def main():
     (target/'licenses/Windows-installation-terms.txt').write_text(terms,encoding='utf-8-sig')
     product = json.loads((ROOT/'release/product.json').read_text(encoding='utf-8'))
     revision = subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=ROOT, text=True).strip()
-    profile = json.loads((ROOT/'release/windows/public-preview-0.2.17.json').read_text(encoding='utf-8')) if args.public_preview else {
+    profile = json.loads((ROOT/'release/windows/public-preview-0.2.18.json').read_text(encoding='utf-8')) if args.public_preview else {
         'qualificationStatus': 'development-candidate', 'customerDistribution': False, 'windowsHarness': 'supervisor/1'}
     if args.public_preview and (product['version'] != profile['previewVersion'] or product.get('spokenReplies') is not False):
         raise ValueError('Public preview and product settings disagree.')
