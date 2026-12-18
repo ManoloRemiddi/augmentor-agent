@@ -81,11 +81,12 @@ def main():
         try:
             state=call('status')['result'];assert state['protocol']=='augmentor-handy/1'
             assert state['enabled'] is False and state['tray'] is False
-            assert state['settings']['shortcut']=='ctrl+space'
+            default='ctrl+shift+space' if sys.platform=='darwin' else 'ctrl+space'
+            assert state['settings']['shortcut']==default
             assert state['settings']['activation']=='push_to_talk'
             revision=state['revision']
-            result=call('settings',{'revision':revision,'values':{'shortcut':'ctrl+shift+space'}});assert 'error' not in result,result
-            assert 'error' in call('settings',{'revision':revision,'values':{'shortcut':'ctrl+space'}})
+            result=call('settings',{'revision':revision,'values':{'shortcut':'ctrl+alt+space'}});assert 'error' not in result,result
+            assert 'error' in call('settings',{'revision':revision,'values':{'shortcut':default}})
             palette={'background':'#e8edf2','foreground':'#152b2c','accent':'#ac5335','border':'#ac5335','opacity':.9,'animated':False,'mode':'light'}
             assert 'error' not in call('theme',palette)
             assert call('status')['result']['theme']==palette

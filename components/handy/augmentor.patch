@@ -405,8 +405,8 @@ index 44363d4..bc954ae 100644
 +        defaults.overlay_position = OverlayPosition::Bottom;
 +        defaults.overlay_style = OverlayStyle::Minimal;
 +        if let Some(binding) = defaults.bindings.get_mut("transcribe") {
-+            binding.current_binding = "ctrl+space".into();
-+            binding.default_binding = "ctrl+space".into();
++            binding.current_binding = if cfg!(target_os = "macos") { "ctrl+shift+space" } else { "ctrl+space" }.into();
++            binding.default_binding = binding.current_binding.clone();
 +        }
      }
 +    defaults

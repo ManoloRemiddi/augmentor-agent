@@ -10,7 +10,7 @@ export async function dictationSettings(container,send){
   container.append(make('h2','Handy · built into Augmentor'),make('p','Local transcription into the focused application. The recording pill follows your Augmentor colours and animation settings.'))
   const enabled=label('Enable system dictation',make('input'));enabled.type='checkbox'
   const note=make('p');note.setAttribute('role','status');container.append(note)
-  const shortcut=label('Activation shortcut',make('input'));shortcut.value='ctrl+space'
+  const shortcut=label('Activation shortcut',make('input'))
   const activation=label('Activation',make('select'))
   for(const [value,text] of [['push_to_talk','Hold to talk'],['toggle','Press to start / stop']]){const option=make('option',text);option.value=value;activation.append(option)}
   const models=label('Transcription model',make('select'))
@@ -41,7 +41,7 @@ export async function dictationSettings(container,send){
     if(selected)models.value=selected
     showTerms()
     if(!dirty){
-      shortcut.value=snapshot.settings?.shortcut||'ctrl+space';activation.value=snapshot.settings?.activation||'push_to_talk';savedRevision=snapshot.revision
+      shortcut.value=snapshot.settings?.shortcut||'';activation.value=snapshot.settings?.activation||'push_to_talk';savedRevision=snapshot.revision
       const devices=await call('devices');microphone.replaceChildren(make('option','System default'));microphone.firstChild.value=''
       for(const device of devices){const option=make('option',device.name);option.value=device.name;microphone.append(option)}
       microphone.value=snapshot.settings?.microphone||''
@@ -65,7 +65,7 @@ export async function dictationSettings(container,send){
   button('Use model',()=>call('model.select',{id:models.value}))
   button('Cancel dictation',()=>call('cancel'))
   button('Reload saved settings',async()=>{dirty=false;models.value=''})
-  container.append(make('p','Hold Ctrl+Space, speak, then release to transcribe and paste. Escape or × cancels. Model downloads have their own licenses.'))
+  container.append(make('p','Use your saved shortcut in any text field. Hold and release to dictate, or press twice in toggle mode. If macOS switches keyboards, try Ctrl+Shift+Space. Escape or × cancels. Model downloads have their own licenses.'))
   await operate(async()=>{})
   const timer=setInterval(()=>void operate(async()=>{}),2000)
   window.addEventListener('pagehide',()=>{closed=true;clearInterval(timer)},{once:true})
