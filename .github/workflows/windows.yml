@@ -106,6 +106,11 @@ jobs:
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           npm run build
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
+      - name: Compare durable system and job scratch writes
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: |
+          & outputs/payload/python/python.exe -I -B .github/ci/windows-storage.py
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
       - name: Record x64 runner load around source command tests
         if: ${{ !cancelled() && steps.build.outcome == 'success' && matrix.arch == 'x64' }}
         continue-on-error: true
@@ -198,6 +203,17 @@ jobs:
           $env:AUGMENTOR_PYTHON = "$PWD/outputs/payload/python/python.exe"
           & outputs/payload/node/node.exe --test tests/pi-privacy.test.mjs
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
+      - name: Verify two more independent packaged memory rounds
+        if: ${{ !cancelled() && steps.application.outcome == 'success' }}
+        env:
+          AUGMENTOR_EPHEMERAL_WINDOWS_RUNNER: '1'
+        run: |
+          $env:AUGMENTOR_PI_TEST_ROOT = "$PWD/outputs/payload"
+          $env:AUGMENTOR_PYTHON = "$PWD/outputs/payload/python/python.exe"
+          foreach ($round in 2,3) {
+            & outputs/payload/node/node.exe --test tests/windows-memory-activity.test.mjs
+            if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          }
       - name: Exercise the actual bundled dictation broker and private state
         if: ${{ !cancelled() && steps.application.outcome == 'success' }}
         env:
