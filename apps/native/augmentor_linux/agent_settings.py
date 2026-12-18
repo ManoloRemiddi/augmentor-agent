@@ -9,7 +9,7 @@ from PySide6.QtGui import QColor, QIcon, QPalette, QPainter, QPainterPath, QImag
 from PySide6.QtWidgets import (QWidget, QVBoxLayout, QHBoxLayout, QLabel,
     QPushButton, QLineEdit, QComboBox, QPlainTextEdit, QTextBrowser, QTabWidget,
     QScrollArea, QStackedLayout, QFileDialog, QCheckBox, QSizePolicy, QLayout, QGridLayout, QBoxLayout, QTextEdit, QAbstractSpinBox, QFormLayout, QListWidget, QStyle, QStyleOptionButton)
-from . import SPOKEN_REPLIES
+from . import SPOKEN_REPLIES, __version__
 from .ui_scale import scaled, px, factor
 from .voice_button import paint_energy_ring
 from .settings_icons import settings_icon
@@ -249,10 +249,22 @@ class SettingsPanel(QWidget):
         if hasattr(self,'avatar'):self.avatar.sync_motion()
         self.sync_navigation();QTimer.singleShot(0,self.request_fit)
 
+    def version_button(self, layout):
+        from .panels import UpdatesDialog
+        button = self.action(layout, f'Augmentor {__version__}  ·  Updates  ›',
+                             lambda: self.open_editor('Versions & updates', lambda: UpdatesDialog(self.owner), back='agent'),
+                             'running-version')
+        if getattr(self.owner,'available_version',None):
+            button.setText(f'Augmentor {__version__}  ·  Update available  ›')
+        button.setFlat(True)
+        button.setToolTip('Running version and update options')
+        scaled(button).setStyleSheet('font-size:12px;padding:3px 0;text-align:left;')
+
     def page_agent(self):
         if getattr(getattr(self.owner.controller,'client',None),'custom',False):
             from .agent_entries import get
             entry=get();page,layout=self.make_page(entry['name'],'DSH owns this agent’s instructions, tools, skills and permissions.')
+            self.version_button(layout)
             self.action(layout,'Agents · edit this entry',lambda:self.show_page('agents'))
             note=QLabel('Augmentor personal identity, memory and conversational voice are unavailable for independent agents. Typed chat and dictation remain available.');note.setWordWrap(True);layout.addWidget(note);layout.addStretch();return page
         return self.page_personal_agent()
@@ -268,6 +280,7 @@ class SettingsPanel(QWidget):
         self.name.setSizePolicy(QSizePolicy.Policy.Ignored,QSizePolicy.Policy.Fixed);scaled(self.name).setMinimumHeight(52)
         scaled(self.name).setStyleSheet('QLineEdit {font-size:27px;font-weight:600;padding:6px 0;border:0;background:transparent;} QLineEdit:focus {border-bottom:1px solid palette(highlight);}')
         details.addWidget(self.name);self.name.editingFinished.connect(self.save_name)
+        self.version_button(details)
         self.connection=QLabel();details.addWidget(self.connection)
         hint=QLabel('Edit your name or tap the image to make it yours.');hint.setWordWrap(True);scaled(hint).setStyleSheet('font-size:11px;');details.addWidget(hint)
         details.addStretch();self.hero.addLayout(details,1);layout.addLayout(self.hero)

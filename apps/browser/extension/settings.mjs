@@ -12,6 +12,7 @@ import {modelSetupDialog} from './setup.mjs'
 import {dshSetupDialog} from './dsh-setup.mjs'
 import {memoryDialog} from './memory.mjs'
 import {promptEditor} from './prompt-editor.mjs'
+import {releaseSettings,updateRequest} from './release-settings.mjs'
 import {supportDialog} from './support.mjs'
 import {attachPageMaintenance, registerMaintenanceState} from './maintenance-page.mjs'
 import {dictationSettings} from './dictation-settings.mjs'
@@ -49,7 +50,18 @@ for(const [id,label,description,path] of settingsSections(definitions.filter(([i
   const intro=make('p',description);intro.className='description';const body=make('div');body.className='section-body';section.append(heading,intro,body);document.querySelector('#sections').append(section)
   sections.set(id,{section,body,link,mounted:false})
 }
-document.querySelector('#version').textContent='Version '+chrome.runtime.getManifest().version
+const runningVersion=chrome.runtime.getManifest().version
+document.querySelector('#version').textContent='Version '+runningVersion
+const versionLabel=document.querySelector('.identity span')
+if(versionLabel){
+  const label=make(sections.has('support')?'a':'span','Settings · '+runningVersion)
+  if(sections.has('support')){label.href='#support';label.title='Versions and updates'}
+  versionLabel.replaceChildren(label)
+  if(sections.has('support')&&!chrome.runtime.getManifest().augmentorWorkspace)
+    void updateRequest({action:'status'}).then(value=>{
+      if(value.available)label.textContent='Version '+runningVersion+' · Update available'
+    }).catch(()=>{})
+}
 function showConversation(container){
   const card=make('div');card.className='card'
   card.append(make('h2','Thinking display'),make('p','Choose what you see while the agent is thinking. Thinking always collapses when finished, and you can still expand or collapse it manually.'))
@@ -199,7 +211,9 @@ function mount(id){
   if(id==='voice')void mountAsync(()=>showVoice(row.body))
   if(id==='dictation')void dictationSettings(row.body,send).catch(fail)
   if(id==='support'){
-    const version=make('div');version.className='card';version.append(make('h2','Augmentor '+chrome.runtime.getManifest().version),make('p','This preview is updated with the Augmentor installer. The companion and extension must use matching versions.'));row.body.append(version)
+    const version=make('div');version.className='card';row.body.append(version)
+    if(chrome.runtime.getManifest().augmentorWorkspace)version.append(make('h2','Augmentor '+runningVersion))
+    else void releaseSettings(version)
     void mountAsync(()=>supportDialog(document,send,row.body))
   }
 }

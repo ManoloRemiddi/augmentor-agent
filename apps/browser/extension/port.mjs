@@ -174,6 +174,10 @@ export function ensurePort() {
   ;(async () => {
     const hello=await request('augmentor/handshake',{protocol:'augmentor/1',version:chrome.runtime.getManifest().version})
     if(hello.protocol!=='augmentor/1'||hello.version!==chrome.runtime.getManifest().version)throw Error('Update the Augmentor extension and companion together, then reconnect.')
+    // No model, conversation, or page data goes into the weekly check.
+    // The host reads the shared opt-in locally before any network access.
+    if(!chrome.runtime.getManifest().augmentorWorkspace)
+      void request('augmentor/updates',{action:'schedule'}).catch(()=>{})
     const savedHarness=await new Promise(resolve=>chrome.storage.local.get(['augmentor-harness',...['','-ah','-pi','-codex'].flatMap(suffix=>
       ['augmentor-session-id'+suffix,'augmentor-model-selection'+suffix])],resolve))
     state.harness=storedHarness(savedHarness,hello.defaultHarness??'ah')
