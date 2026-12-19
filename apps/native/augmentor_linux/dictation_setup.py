@@ -44,7 +44,7 @@ class DictationSetup(QObject):
             self.window.set_status('Handy setup needs attention')
             if 'Accessibility' in error:
                 self.ask('Allow typing on this Mac',
-                         'Turn on <b>Augmentor Dictation</b> in System Settings → Privacy &amp; Security → Accessibility. '
+                         'Turn on <b>Augmentor Agent Desktop</b> in System Settings → Privacy &amp; Security → Accessibility. If an update left an older approval, remove that entry and add the current app from Applications. '
                          'Then return here to finish. Allow microphone access when macOS asks.',
                          'Finish setup', {})
             else:

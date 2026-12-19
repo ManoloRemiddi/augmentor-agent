@@ -370,7 +370,7 @@ microphone unless you have chosen another device. Choose **Keep off** to decline
 A saved off setting survives upgrades. In older profiles the previous default
 and an explicit opt-out look identical, so these profiles stay off.
 
-On macOS, allow **Augmentor Dictation** in Privacy & Security → Accessibility
+On macOS, allow **Augmentor Agent Desktop** in Privacy & Security → Accessibility
 to insert text into other apps. Return to Desktop and choose **Finish setup**.
 Allow microphone access when macOS asks. The Mac shortcut service restores
 enabled dictation at login. It does not start onboarding in the background.
@@ -432,10 +432,11 @@ requires a compositor portal supporting GlobalShortcuts and host app Registry;
 accepted shortcut descriptions are displayed rather than pretending a denied
 binding succeeded. The close button always cancels; global Escape requires the
 upstream/native shortcut path and is not promised across portal-only compositors.
-On macOS, explicit Enable requests Accessibility consent for Augmentor Dictation
-and explains how to enable again after granting it. Startup/status/disable do
-not request that permission. The first capture uses the helper bundle’s
-Microphone usage description. macOS still requires Microphone and Accessibility consent, and Windows still
+When Desktop launches the helper, macOS attributes Accessibility to
+**Augmentor Agent Desktop**. Updating an ad hoc signed build can invalidate
+the previous approval even when its switch still appears on. In that case
+remove the stale entry, add the current app from Applications, and enable it.
+The first capture may also require Microphone access. Windows still
 requires the product's reviewed WebView2/VC runtime installation prerequisites.
 
 ## Pinned suppliers, models and notices

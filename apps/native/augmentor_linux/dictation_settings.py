@@ -13,6 +13,7 @@ class DictationSettingsDialog(QDialog):
     def __init__(self,window):
         super().__init__(window);self.busy=False;self.snapshot={};self.closed=False;self.dirty=False;self.saved_revision=None;self.model_rows={}
         self.setWindowTitle('System dictation · Powered by Handy');self.resize(460,480)
+        self.activation_error = ''
         self.completed.connect(self.receive);outer=QVBoxLayout(self);scroll=QScrollArea();scroll.setWidgetResizable(True);body=QWidget();layout=QVBoxLayout(body);scroll.setWidget(body);outer.addWidget(scroll)
         # QScrollArea otherwise paints the system's white viewport beneath a
         # dark inherited label palette. Keep the hosted form on the app surface.
@@ -97,12 +98,21 @@ class DictationSettingsDialog(QDialog):
     def receive(self,value,error):
         self.busy=False
         for item in (self.enabled,self.save,self.download,self.select,self.cancel,self.cancel_download,self.reload,self.shortcut,self.activation,self.microphone,self.language,self.translate,self.paste,self.clipboard,self.history,self.models):item.setEnabled(True)
-        if error:self.note.setText(error);return
+        if error:
+            if self.operation=='enable':
+                self.activation_error=error
+                self.enabled.setChecked(bool(self.snapshot.get('enabled')))
+            self.note.setText(error)
+            return
         if self.operation=='settings':self.dirty=False
         self.snapshot=value['status'];s=self.snapshot.get('settings',{})
         self.enabled.setChecked(self.snapshot['enabled']);self.note.setText(self.snapshot.get('error') or self.snapshot['phase'].replace('-',' ').capitalize()+(' · '+self.snapshot['shortcut_description'] if self.snapshot.get('shortcut_description') else ''))
+        if self.snapshot['enabled'] or self.operation=='enable':
+            self.activation_error=''
+        elif self.activation_error:
+            self.note.setText(self.activation_error)
         if not self.dirty:
-            self.shortcut.setText(s.get('shortcut',''))
+            self.shortcut.setText(s.get('shortcut') or self.snapshot.get('saved_shortcut',''))
             index=self.activation.findData(s.get('activation','push_to_talk'));self.activation.setCurrentIndex(max(0,index))
             self.saved_revision=self.snapshot.get('revision')
         selected=self.models.currentData() or s.get('model');self.models.clear()

@@ -19,6 +19,25 @@ class DictationSettingsTests(unittest.TestCase):
         while dialog.busy and time.monotonic()<deadline:self.app.processEvents();time.sleep(.005)
         self.assertFalse(dialog.busy)
 
+    def test_disabled_shows_saved_shortcut_and_keeps_activation_error_after_poll(self):
+        disabled={'status':{'enabled':False,'phase':'disabled','saved_shortcut':'ctrl+space'},
+                  'models':[],'devices':[]}
+        parent=QWidget();parent.accent=QColor('#a8dfce');parent.preferences=SimpleNamespace(values={'animation':True})
+        with patch('augmentor_linux.dictation_settings.settings_snapshot',return_value=disabled) as get:
+            dialog=DictationSettingsDialog(parent)
+            try:
+                self.wait(dialog)
+                self.assertEqual(dialog.shortcut.text(),'ctrl+space')
+                self.assertFalse(dialog.shortcut.isEnabled())
+                get.side_effect=RuntimeError('Allow Augmentor Agent Desktop in Accessibility')
+                dialog.enabled.click();self.wait(dialog)
+                self.assertFalse(dialog.enabled.isChecked())
+                get.side_effect=None
+                dialog.refresh();self.wait(dialog)
+                self.assertIn('Accessibility',dialog.note.text())
+                self.assertFalse(dialog.enabled.isChecked())
+            finally:dialog.reject()
+
     def test_polling_preserves_draft_and_stale_save_requires_explicit_reload(self):
         state={'enabled':True,'phase':'setup-needed','revision':'42/0','settings':{'shortcut':'ctrl+space','activation':'push_to_talk','model':'fixture','history_limit':5}}
         calls=[]

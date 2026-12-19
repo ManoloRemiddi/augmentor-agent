@@ -296,7 +296,18 @@ class Backend:
                 if self.child and self.child.poll() is None and self.call('status',{}).get('phase') in ('recording','transcribing'):raise RuntimeError('Finish or cancel dictation before maintenance.')
                 self.stop();self.shutting_down=True;return {}
             if method=='status' and not self.preferences.get('enabled') and not self.child:
-                return {'enabled':False,'phase':'disabled','tray':False,'installed':(ROOT/'components/handy/runtime/bin'/('handy.exe' if os.name=='nt' else 'handy')).is_file(),'theme':self.preferences.get('theme')}
+                status={'enabled':False,'phase':'disabled','tray':False,'installed':(ROOT/'components/handy/runtime/bin'/('handy.exe' if os.name=='nt' else 'handy')).is_file(),'theme':self.preferences.get('theme')}
+                if sys.platform == 'darwin':
+                    # Report only the stored shortcut. No helper, keyboard or mic access.
+                    store = Path.home()/'Library/Application Support/com.augmentor.agent.dictation/settings_store.json'
+                    if not os.environ.get('AUGMENTOR_DICTATION_STATE'):
+                        try:
+                            binding = json.loads(store.read_bytes())['settings']['bindings']['transcribe']['current_binding']
+                            if isinstance(binding, str) and 0 < len(binding) <= 100:
+                                status['saved_shortcut'] = binding
+                        except (OSError, KeyError, ValueError, TypeError):
+                            pass
+                return status
             if method not in {'status','models','settings','devices','cancel','model.select','model.download','model.cancel'}:raise ValueError('Unsupported dictation operation.')
             if method=='model.download' and params.get('terms_reviewed') is not True:raise ValueError('Review the model publisher terms before downloading.')
             self.start()
