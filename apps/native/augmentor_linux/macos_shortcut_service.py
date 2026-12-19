@@ -186,10 +186,22 @@ class ShortcutService:
             self.lock_fd = None
 
 
+def restore_dictation():
+    """Only restore an enabled profile. Never start setup from the login job."""
+    from .dictation import location, request
+    try:
+        preferences = location()[0]/'preferences.json'
+        if preferences.exists() and json.loads(preferences.read_bytes()).get('enabled') is True:
+            request('status', timeout=90)
+    except (OSError, RuntimeError, ValueError) as error:
+        print('Could not restore Handy at login', type(error).__name__, flush=True)
+
+
 def main():
     app = QCoreApplication([])
     service = ShortcutService()
     service.start()
+    threading.Thread(target=restore_dictation, daemon=True).start()
     stopping = threading.Event()
     for number in (signal.SIGINT, signal.SIGTERM):
         signal.signal(number, lambda *_: stopping.set())

@@ -361,11 +361,19 @@ Disable releases the shortcut, cancels recording, unloads the model and stops
 the child and owned input helper. A Browser operation can start the common
 service later; merely polling disabled settings does not open a microphone.
 
-The initial shortcut is **Ctrl+Space**, hold to record and release to transcribe.
+The initial shortcut is **Ctrl+Shift+Space** on macOS and **Ctrl+Space** on Linux and Windows. Hold to record and release to transcribe.
 Users can change the shortcut, choose toggle activation, choose/download a
 model, select a microphone, choose language/translation, paste/clipboard modes
-and history retention. New installs start disabled until explicitly enabled;
-the first selected model must be downloaded after reviewing its publisher terms.
+and history retention. On first launch the packaged Desktop checks for a local model. If it is missing,
+review the model terms and choose **Download and enable**. Handy uses the system
+microphone unless you have chosen another device. Choose **Keep off** to decline.
+A saved off setting survives upgrades. In older profiles the previous default
+and an explicit opt-out look identical, so these profiles stay off.
+
+On macOS, allow **Augmentor Dictation** in Privacy & Security → Accessibility
+to insert text into other apps. Return to Desktop and choose **Finish setup**.
+Allow microphone access when macOS asks. The Mac shortcut service restores
+enabled dictation at login. It does not start onboarding in the background.
 Audio capture is explicit. Recognition uses CPU by default, leaving Augmentor's
 separate Qwen/Breeze GPU placement and Resonant Voice configuration unchanged.
 The English Parakeet default does not become multilingual when Language is Auto.

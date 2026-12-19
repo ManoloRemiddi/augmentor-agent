@@ -45,7 +45,7 @@ class Backend:
         threading.Thread(target=self.key_worker,daemon=True).start()
         self.inputdir=base/session;self.inputdir.mkdir(exist_ok=True,mode=0o700)
         self.statefile=base/'preferences.json'
-        self.preferences=json.loads(self.statefile.read_text()) if self.statefile.exists() else {'enabled':False}
+        self.preferences=json.loads(self.statefile.read_text()) if self.statefile.exists() else {}
 
     def save(self):
         temporary=self.statefile.with_suffix('.tmp')
@@ -87,7 +87,16 @@ class Backend:
         if self.owner:self.call('conversation.acquire',{'token':self.owner['token']})
         if self.preferences.get('enabled'):
             try:self.activate()
-            except Exception:self.stop();self.preferences['enabled']=False;self.save();raise
+            except Exception as error:
+                self.stop()
+                # A changed helper signature can require a new Apple approval.
+                # Defer that to the next visible setup, without recording an opt-out.
+                if sys.platform == 'darwin' and 'Accessibility' in str(error):
+                    self.preferences.pop('enabled', None)
+                else:
+                    self.preferences['enabled'] = False
+                self.save()
+                raise
 
     def key_worker(self):
         while True:
@@ -108,7 +117,7 @@ class Backend:
             except (OSError,RuntimeError,TimeoutError) as error:
                 # A cold component or session dependency may not be ready at
                 # login. Keep the existing startup bounds and enabled intent;
-                # permission/binding refusals still use start's disable policy.
+                # permission/binding refusals follow start's recovery policy.
                 print('System dictation startup: '+str(error),file=sys.stderr,flush=True)
             finally:self.restore_at=time.monotonic()+10
 
@@ -160,7 +169,7 @@ class Backend:
         self.sequence+=1;ident=self.sequence;waiter=queue.Queue();self.pending[ident]=(self.child,waiter)
         try:
             self.child.stdin.write((json.dumps({'id':ident,'method':method,'params':params})+'\n').encode());self.child.stdin.flush()
-            reply=waiter.get(timeout=timeout if timeout is not None else 60 if method=='model.select' else 15)
+            reply=waiter.get(timeout=timeout if timeout is not None else 60 if method in ('model.select','devices') else 15)
             if 'error' in reply:raise RuntimeError(reply['error'])
             return reply['result']
         except queue.Empty: raise TimeoutError('Handy did not respond. Refresh system dictation settings.')
@@ -196,14 +205,56 @@ class Backend:
                         and isinstance(models,list) and all(isinstance(row,dict) and row.get('downloading') is False for row in models))
             except (OSError,RuntimeError,TimeoutError):return False
 
+    def first_run(self, params):
+        """Under the broker lock. A saved off switch always wins over a late UI reply."""
+        if 'enabled' in self.preferences or self.owner:
+            return self.request('status', {})
+        if params.get('decline') is True:
+            return self.request('enable', {'enabled': False})
+        models = self.request('models', {})
+        status = self.request('status', {})
+        # Handy clears the initial selection when the model cache is empty.
+        selected = status['settings']['model'] or (
+            'handy-computer/parakeet-unified-en-0.6b-gguf/parakeet-unified-en-0.6b-Q8_0.gguf')
+        row = next((model for model in models if model['id'] == selected), None)
+        if not row:
+            raise RuntimeError('Choose an available speech model in System dictation.')
+        if params.get('id', selected) != selected:
+            raise RuntimeError('The selected speech model changed. Reopen System dictation.')
+        if not row['installed']:
+            if status.get('error'):
+                raise RuntimeError(status['error'])
+            if row['downloading'] or params.get('waiting'):
+                return {'setup': 'waiting', 'id': selected}
+            if params.get('terms_reviewed') is True and params.get('id') == selected:
+                self.request('model.download', {'id': selected, 'terms_reviewed': True})
+                return {'setup': 'waiting', 'id': selected}
+            return {'setup': 'download', 'model': row}
+        if not status['settings']['model']:
+            self.request('model.select', {'id': selected})
+        try:
+            self.activate()
+            state = self.request('status', {})
+            if not state.get('enabled') or state.get('phase') != 'ready':
+                raise RuntimeError('Handy did not become ready. Check System dictation.')
+            self.preferences['enabled'] = True
+            self.save()
+        except Exception:
+            self.preferences.pop('enabled', None)
+            self.stop()
+            raise
+        return {'setup': 'ready', 'shortcut': state['shortcut_description']}
+
     def request(self, method, params):
         with self.lock:
             if self.owner:
                 if not process_alive(self.owner['pid']):
                     if self.child and self.child.poll() is None:self.call('conversation.release',{'token':self.owner['token']})
                     self.owner=None
+            if method=='first_run':return self.first_run(params)
             if method=='initialize':
                 if 'theme' not in self.preferences:self.request('theme',params['theme'])
+                if params.get('onboard') and 'enabled' not in self.preferences:return self.first_run({})
                 return self.request('status',{})
             if method=='theme':
                 params=params.copy();edited_at=params.pop('edited_at',time.time_ns())

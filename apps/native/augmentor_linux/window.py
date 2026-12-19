@@ -1486,12 +1486,12 @@ class Window(QWidget):
         # A development tree may lack its compiled component. Complete Windows
         # packages must include it; avoid starting an unavailable test companion.
         if sys.platform=='win32' and not (Path(__file__).resolve().parents[3]/'components/handy/runtime/bin/handy.exe').is_file():return
-        from .dictation import request,theme
+        from .dictation import theme
         value=theme(self.preferences.values)
-        def boot():
-            try:request('initialize',{'theme':value})
-            except Exception:pass
-        threading.Thread(target=boot,daemon=True).start()
+        from .dictation_setup import DictationSetup
+        self.dictation_setup=DictationSetup(self)
+        packaged=(Path(__file__).resolve().parents[3]/'release.json').is_file()
+        self.dictation_setup.run({'theme':value,'onboard':packaged and os.environ.get('QT_QPA_PLATFORM')!='offscreen'}, 'initialize')
         if not QSystemTrayIcon.isSystemTrayAvailable():return
         self.app_tray=QSystemTrayIcon(self.windowIcon(),self)
         self.app_tray.setToolTip('Augmentor Agent')
