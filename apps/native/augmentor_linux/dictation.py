@@ -74,7 +74,7 @@ def location():
 
 
 def request(method='status', params=None, *, start=True, timeout=20):
-    _, address, key = location()
+    base, address, key = location()
     connection = None
     for attempt in range(60 if start else 1):
         try:
@@ -83,6 +83,12 @@ def request(method='status', params=None, *, start=True, timeout=20):
         except (ConnectionRefusedError, FileNotFoundError, OSError):
             if not start: raise RuntimeError('System dictation is not running.')
             if attempt == 0:
+                # A helper spawned by SSH inherits the remote session's macOS
+                # privacy identity. It can bind keys but capture only silence.
+                if (sys.platform == 'darwin' and (os.environ.get('SSH_CONNECTION') or os.environ.get('SSH_CLIENT'))
+                        and base.resolve() ==
+                        (Path.home()/'.local/share/augmentor/dictation').resolve()):
+                    raise RuntimeError('Open Handy in Augmentor Agent Desktop on the Mac to start dictation locally.')
                 process=subprocess.Popen([sys.executable, '-B', str(ROOT/'services/dictation/server.py')], stdin=subprocess.DEVNULL,
                                  stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True, **({'creationflags':0x08000000} if os.name=='nt' else {}))
                 threading.Thread(target=process.wait,daemon=True).start()

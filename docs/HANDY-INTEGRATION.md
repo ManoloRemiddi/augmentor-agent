@@ -350,6 +350,57 @@ ready, with Desktop/Mobile online and the standalone tray/startup retired.
 Full Windows installer convergence with PR #20, Developer ID/notarization and
 physical OS/microphone/compositor acceptance remain customer-release gates.
 
+## Desktop setup checks (development branch)
+
+The following changes are pending release. The published 0.2.18 preview
+still requires manual dictation setup.
+
+Open **System dictation · Handy** and click **Test dictation**. Use the
+displayed shortcut to say a distinctive phrase. In hold mode, release the
+keys to insert it. In toggle mode, press again. Compare the words in the
+field, then try another phrase in a separate editor. The field clears on
+close and never submits a chat message. Handy's normal recording history
+and clipboard settings still apply. **Configured** means the helper reported
+its configuration. The physical keyboard, microphone and paste path still
+need this check.
+
+* **Mac** — The Desktop warns about common Space combinations that macOS
+  or a saved Augmentor window shortcut also uses. It checks the current
+  user's symbolic hotkeys and window preferences without changing them.
+  If preferences are unavailable, check Keyboard → Keyboard Shortcuts
+  manually. Third-party remappers are outside this check. Launch from the
+  signed Desktop app. An SSH client can query an existing broker but will
+  refuse to start the user's default dictation service. Remote launches can
+  inherit the wrong identity for microphone access. Preserve working grants.
+  [Apple explains why ad hoc signatures change with updates](https://developer.apple.com/documentation/technotes/tn3127-inside-code-signing-requirements/).
+* **Windows** — Check [desktop microphone access](https://support.microsoft.com/en-us/windows/privacy/windows-camera-microphone-and-privacy)
+  and test in a normal, non-elevated editor before diagnosing special targets.
+* **Linux** — Verify the actual shortcut assigned by the desktop and use
+  the [GlobalShortcuts portal](https://flatpak.github.io/xdg-desktop-portal/docs/doc-org.freedesktop.portal.GlobalShortcuts.html)
+  where supported. Test insertion in the user's display session.
+
+### Release acceptance
+
+Repeat the following on each supported package after clean install, upgrade
+and a fresh login. Keep older builds and profiles available for rollback.
+
+1. Exercise both an empty cache and a cached model. Check download consent,
+   declined setup, disabled profiles and saved custom shortcuts.
+2. Launch from the installed application. Verify the actual microphone and
+   the saved activation mode. Check denial and recovery through the OS UI.
+3. Check physical keyboard activation and exact insertion in two fields.
+   Confirm cancelling leaves the text unchanged. Test a known occupied
+   shortcut, then resolve it without changing unrelated bindings.
+4. Record the package version, platform, permission outcome and pass/fail.
+   Use synthetic words and exclude audio, personal content and credentials
+   from release evidence. Recheck existing conversations and preferences.
+
+The isolated Linux proof in `scripts/proof-handy.py --broker` now exercises
+first launch with cached weights, virtual audio, paste, cancellation and
+explicit opt-out after reinitialization. It cannot certify physical input.
+Mac releases also need a stable signing identity and an actual upgrade test
+to verify retained approvals.
+
 ## User experience
 
 Augmentor owns the tray and exposes **Voice dictation — Powered by Handy**

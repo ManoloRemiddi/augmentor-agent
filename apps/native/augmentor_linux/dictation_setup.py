@@ -9,6 +9,7 @@ from PySide6.QtWidgets import QMessageBox
 from shiboken6 import isValid
 
 from .dictation import request
+from .dictation_shortcuts import shortcut_warning
 
 
 class DictationSetup(QObject):
@@ -27,6 +28,9 @@ class DictationSetup(QObject):
         def work():
             try:
                 result, error = request(method, params, timeout=100), ''
+                if result.get('enabled') or result.get('setup') == 'ready':
+                    binding = result.get('shortcut') or result.get('settings', {}).get('shortcut')
+                    result['shortcut_warning'] = shortcut_warning(binding)
             except Exception as exc:
                 result, error = {}, str(exc)
             if isValid(self):
@@ -50,9 +54,12 @@ class DictationSetup(QObject):
             else:
                 QMessageBox.warning(self.window, 'System dictation · Handy', error)
             return
+        if result.get('shortcut_warning'):
+            self.window.set_status(result['shortcut_warning'])
+            return
         step = result.get('setup')
         if step == 'ready':
-            self.window.set_status('Handy is ready · ' + result['shortcut'])
+            self.window.set_status('Handy configured · ' + result['shortcut'] + ' · Try it in System dictation')
         elif step == 'waiting':
             if self.deadline is None:
                 self.deadline = time.monotonic() + 3600

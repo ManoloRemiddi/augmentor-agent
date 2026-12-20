@@ -89,7 +89,12 @@ def main():
                         except RuntimeError:pause(.05)
                 else:child=subprocess.Popen([str(ROOT/'components/handy/runtime/bin/handy')],stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=log,env=env)
                 state=call('status');assert state['enabled'] is False and state['tray'] is False
-                call('enable',{'enabled':True});ready('ready')
+                if broker_mode:
+                    result=call('initialize',{'theme':dictation.theme({}),'onboard':True})
+                    assert result=={'setup':'ready','shortcut':'ctrl+space'},result.get('setup')
+                else:
+                    call('enable',{'enabled':True})
+                ready('ready')
                 subprocess.run(['espeak-ng','-w',str(workspace/'speech.wav'),'Voice dictation works inside this separate application.'],check=True)
                 subprocess.run(['ffmpeg','-loglevel','error','-y','-i',str(workspace/'speech.wav'),'-ar','16000','-ac','1',str(workspace/'input.wav')],check=True)
                 command(['xdotool','windowfocus',str(target_id)]);pause(2)
@@ -127,7 +132,10 @@ def main():
                 assert call('status')['phase']!='recording','Two microphone owners admitted'
                 command(['xdotool','keyup','space','shift','ctrl']);call('conversation.release',{'token':token})
                 call('enable',{'enabled':False});state=call('status');assert state['enabled'] is False and state['phase']=='disabled'
-                if broker_mode:call('shutdown')
+                if broker_mode:
+                    again=call('initialize',{'theme':dictation.theme({}),'onboard':True})
+                    assert not again['enabled'] and again['phase']=='disabled'
+                    call('shutdown')
                 else:child.stdin.close()
                 child.wait(timeout=5);assert child.returncode==0
                 result={'schema':'augmentor-handy-proof/1','transcript':text,'virtualMicrophone':True,'physicalMicrophoneUsed':False,

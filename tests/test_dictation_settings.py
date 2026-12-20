@@ -19,6 +19,32 @@ class DictationSettingsTests(unittest.TestCase):
         while dialog.busy and time.monotonic()<deadline:self.app.processEvents();time.sleep(.005)
         self.assertFalse(dialog.busy)
 
+    def test_local_test_field_keeps_focus_through_capture_and_clears_on_close(self):
+        state={'enabled':True,'phase':'ready','settings':{'shortcut':'ctrl+space','activation':'push_to_talk'}}
+        snapshot={'status':state,'models':[],'devices':[]}
+        parent=QWidget();parent.accent=QColor('#a8dfce');parent.preferences=SimpleNamespace(values={'animation':True})
+        with patch('augmentor_linux.dictation_settings.settings_snapshot',return_value=snapshot) as get:
+            dialog=DictationSettingsDialog(parent)
+            dialog.show()
+            try:
+                self.wait(dialog)
+                self.assertIn('Configured',dialog.note.text())
+                self.assertIn('Hold ctrl+space',dialog.check_hint.text())
+                dialog.check_field.setFocus()
+                for phase in ('recording','transcribing','ready'):
+                    state['phase']=phase
+                    dialog.refresh();self.wait(dialog)
+                    self.assertTrue(dialog.check_field.isEnabled())
+                    self.assertIs(dialog.focusWidget(),dialog.check_field)
+                QTest.keyClicks(dialog.check_field,'sample phrase')
+                state['shortcut_warning']='Shortcut in use'
+                dialog.refresh();self.wait(dialog)
+                self.assertEqual(dialog.note.text(),'Shortcut in use')
+                self.assertEqual(dialog.check_field.text(),'sample phrase')
+                self.assertTrue(all(c.args==('status',None) for c in get.call_args_list))
+            finally:dialog.reject()
+            self.assertFalse(dialog.check_field.text())
+
     def test_disabled_shows_saved_shortcut_and_keeps_activation_error_after_poll(self):
         disabled={'status':{'enabled':False,'phase':'disabled','saved_shortcut':'ctrl+space'},
                   'models':[],'devices':[]}
