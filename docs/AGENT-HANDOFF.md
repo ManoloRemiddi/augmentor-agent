@@ -1,5 +1,17 @@
 <!-- Copyright © 2026 Manolo Remiddi · SPDX-License-Identifier: LicenseRef-Augmentor-MIT-Resale-1.0 -->
 
+## Handy first launch · development only · 20 December 2026
+
+Source `99f9d137` adds [desktop setup checks](HANDY-INTEGRATION.md#desktop-setup-checks-development-branch).
+On Linux 101 targeted tests passed and one Windows-only case skipped.
+Isolated desktop trials covered declining download, cached activation and
+virtual-microphone insertion into a second application. On two Macs the
+revised settings form loaded offscreen against running brokers in read-only
+mode. The shortcut check identified a prior macOS conflict and a separate
+window binding. Physical Mac input was verified on earlier installed software.
+Retest the packaged changes on all targets, including Windows and physical
+Mac upgrade with stable signing, before publication.
+
 ## 0.2.18 preview · 18 December 2026
 
 See [versions and verified downloads](PREVIEW-UPDATES.md) for Desktop and
