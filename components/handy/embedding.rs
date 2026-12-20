@@ -239,7 +239,7 @@ async fn dispatch(app: &AppHandle, request: &Value) -> Result<Value, String> {
             #[cfg(target_os = "macos")]
             if enabled && !tauri_plugin_macos_permissions::check_accessibility_permission().await {
                 tauri_plugin_macos_permissions::request_accessibility_permission().await;
-                return Err("Allow Augmentor Dictation in System Settings > Privacy & Security > Accessibility, then enable dictation again.".into());
+                return Err("Allow Augmentor Agent Desktop in System Settings > Privacy & Security > Accessibility. After an update, remove a stale entry and add the current app from Applications. Then enable dictation again.".into());
             }
             enable(app, enabled)?;
             Ok(json!({}))

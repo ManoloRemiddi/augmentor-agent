@@ -39,8 +39,8 @@ class ColdClients(unittest.TestCase):
                 write(root/item,version)
             write(root/'apps/browser/extension/manifest.json',json.dumps(dict(key='fixed',version=version)))
             return config
-        self.old = release('0.2.17')
-        self.new = release('0.2.18')
+        self.old = release('0.2.18')
+        self.new = release('0.2.19')
         self.ext = self.data/'browser/0.2.11'
         for name,raw in clients.extension_files(Path(self.old['root'])).items():
             write(self.ext/name,raw.decode())
@@ -48,7 +48,7 @@ class ColdClients(unittest.TestCase):
         for name in ('ws','@deepseek-ai/dsh-tools','@deepseek-ai/schemastery'):
             (self.base/'node_modules'/name).mkdir(parents=True)
         for name in ('dist/index.js','package.json'):
-            write(self.base/name,'0.2.17')
+            write(self.base/name,'0.2.18')
         self.patch = self.external/'profiles/web/cordis.patch.yml'
         write(self.patch,f"""- insert:
     - id: augmentor-product
@@ -63,7 +63,7 @@ class ColdClients(unittest.TestCase):
         unit = home/'cfg/systemd/user/augmentor-mobile.service.d'
         self.pin = unit/'16-release-remote.conf'
         self.override = unit/'90-augmentor-selected.conf'
-        write(self.pin, f'[Service]\nExecStart=\nExecStart=/usr/bin/python3 -B {self.data}/remote/0.2.17/selected.py "--origin" "https://example.test"\n')
+        write(self.pin, f'[Service]\nExecStart=\nExecStart=/usr/bin/python3 -B {self.data}/remote/0.2.18/selected.py "--origin" "https://example.test"\n')
         write(self.data/'desktop.json',json.dumps(self.old))
         self.reload = patch.object(clients.subprocess,'run').start()
         self.addCleanup(patch.stopall)
@@ -72,19 +72,19 @@ class ColdClients(unittest.TestCase):
         self.assertEqual(self.patch.read_bytes(),self.before)
         self.assertFalse(self.override.exists())
         self.assertEqual(json.loads((self.data/'desktop.json').read_bytes()),self.old)
-        self.assertEqual(json.loads((self.ext/'manifest.json').read_bytes())['version'],'0.2.17')
+        self.assertEqual(json.loads((self.ext/'manifest.json').read_bytes())['version'],'0.2.18')
         self.assertFalse((self.data/'dsh-preservation.json').exists())
 
     def test_promote_reverse_reapply(self):
         for _ in range(2):
             clients.transition(self.data,self.old,self.new)
-            self.assertIn('0.2.18/apps/mobile/start.py',self.override.read_text())
+            self.assertIn('0.2.19/apps/mobile/start.py',self.override.read_text())
             self.assertIn('https://example.test',self.override.read_text())
-            self.assertIn('0.2.17/selected.py',self.pin.read_text())
-            self.assertIn('0.2.18/adapters/dsh-product',self.patch.read_text())
-            self.assertIn('0.2.18/browser/dist/index.js',self.patch.read_text())
+            self.assertIn('0.2.18/selected.py',self.pin.read_text())
+            self.assertIn('0.2.19/adapters/dsh-product',self.patch.read_text())
+            self.assertIn('0.2.19/browser/dist/index.js',self.patch.read_text())
             self.assertIn('# preserve user comments',self.patch.read_text())
-            self.assertEqual(json.loads((self.ext/'manifest.json').read_bytes())['version'],'0.2.18')
+            self.assertEqual(json.loads((self.ext/'manifest.json').read_bytes())['version'],'0.2.19')
             clients.transition(self.data,self.new,self.old,rollback=True)
             self.verify_original()
 

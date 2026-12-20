@@ -40,6 +40,52 @@ class DictationTests(unittest.TestCase):
             finally:
                 for child in children:self.assertEqual(child.wait(timeout=10),0)
 
+    def test_onboarding_uses_selected_model_and_persists_only_after_activation(self):
+        backend=self.backend
+        backend.preferences['theme']=dictation.theme({})
+        model={'id':'saved','installed':True}
+        status={'revision':1,'settings':{'model':'saved','shortcut':'custom'},'enabled':True,'phase':'ready'}
+        with patch.object(backend,'child',object()),patch.object(backend,'start'),patch.object(backend,'activate') as activate,patch.object(backend,'call',side_effect=[[model],status.copy(),status.copy()]):
+            result=backend.request('initialize',{'theme':dictation.theme({}),'onboard':True})
+        self.assertEqual(result,{'setup':'ready','shortcut':'custom'})
+        activate.assert_called_once()
+        self.assertTrue(broker.Backend(self.base).preferences['enabled'])
+
+    def test_disabled_choice_survives_startup_and_late_download(self):
+        self.backend.request('enable',{'enabled':False})
+        backend=broker.Backend(self.base)
+        with patch.object(backend,'start') as start:
+            for method,params in [('initialize',{'theme':dictation.theme({}),'onboard':True}),
+                                  ('first_run',{'waiting':True,'id':'saved'})]:
+                self.assertFalse(backend.request(method,params)['enabled'])
+            start.assert_not_called()
+
+    def test_empty_model_requires_matching_consent_and_no_duplicate_download(self):
+        backend=self.backend
+        backend.preferences['theme']=dictation.theme({})
+        model={'id':'handy-computer/parakeet-unified-en-0.6b-gguf/parakeet-unified-en-0.6b-Q8_0.gguf',
+               'installed':False,'downloading':False}
+        calls=[]
+        def native(method,params):
+            calls.append(method)
+            if method=='models':return [model]
+            if method=='status':return {'revision':1,'settings':{'model':'','shortcut':'test'}}
+            return {}
+        with patch.object(backend,'child',object()),patch.object(backend,'stop'),patch.object(backend,'start'),patch.object(backend,'call',side_effect=native):
+            self.assertEqual(backend.request('first_run',{})['setup'],'download')
+            with self.assertRaisesRegex(RuntimeError,'changed'):
+                backend.request('first_run',{'id':'other','terms_reviewed':True})
+            self.assertNotIn('model.download',calls)
+            self.assertEqual(backend.request('first_run',{'id':model['id'],'terms_reviewed':True})['setup'],'waiting')
+            backend.request('first_run',{'id':model['id'],'waiting':True})
+            self.assertEqual(calls.count('model.download'),1)
+            model['installed']=True
+            with patch.object(backend,'activate',side_effect=RuntimeError('Accessibility')):
+                with self.assertRaisesRegex(RuntimeError,'Accessibility'):
+                    backend.request('first_run',{'waiting':True,'id':model['id']})
+            self.assertIn('model.select',calls)
+            self.assertNotIn('enabled',backend.preferences)
+
     def test_enabled_or_owned_dictation_never_retires(self):
         self.backend.preferences['enabled']=True
         self.assertFalse(self.backend.idle_ready())

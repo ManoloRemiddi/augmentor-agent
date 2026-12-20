@@ -2,7 +2,7 @@
 
 # Debian packages: development preview
 
-The 0.2.18 candidate targets Debian 13 amd64. Click the version in Settings for [verified downloads](PREVIEW-UPDATES.md). New profiles use DSH.
+The 0.2.19 candidate targets Debian 13 amd64. Click the version in Settings for [verified downloads](PREVIEW-UPDATES.md). New profiles use DSH.
 Existing engine selections are preserved. The Desktop and
 Browser offer Handy dictation and text replies. See the [agent handoff](AGENT-HANDOFF.md)
 for release gates and [desktop control](DESKTOP-CONTROL.md) for platform limits.
@@ -73,7 +73,7 @@ cleanup. Neither container proof is a full desktop VM certification.
 Install both local files through the distribution's package installer, or:
 
 ```sh
-sudo apt install --reinstall ./augmentor-runtime_0.2.18_amd64.deb ./augmentor-desktop_0.2.18_amd64.deb
+sudo apt install --reinstall ./augmentor-runtime_0.2.19_amd64.deb ./augmentor-desktop_0.2.19_amd64.deb
 ```
 
 For a new managed DSH profile use Desktop on a system with a running systemd
@@ -114,13 +114,13 @@ Stop if any step fails.
 )
 ```
 
-Check that the selected version is 0.2.18 before reopening. Restart DSH,
+Check that the selected version is 0.2.19 before reopening. Restart DSH,
 reload the unpacked extension, and check a saved chat in Desktop and Browser.
 To undo a successful activation, close all clients again and save the path
-of the selected 0.2.18 release shown by `/usr/bin/augmentor-update status`.
+of the selected 0.2.19 release shown by `/usr/bin/augmentor-update status`.
 Restore **both** original 0.2.13 packages together. Run
 `python3 -B "$staged/scripts/desktop-deployment.py" rollback` as the desktop
-user, with `staged` set to that saved 0.2.18 directory. Check the selection
+user, with `staged` set to that saved 0.2.19 directory. Check the selection
 and restart DSH. If activation failed, first check whether the selection
 changed. See [recovery](DESKTOP-DEPLOYMENTS.md#linux-package-and-client-checks)
 for interrupted upgrades.

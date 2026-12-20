@@ -40,6 +40,20 @@ class MacShortcutServiceTests(unittest.TestCase):
         self.environment.stop()
         self.directory.cleanup()
 
+    def test_login_restores_only_an_explicitly_enabled_profile(self):
+        from augmentor_linux.macos_shortcut_service import restore_dictation
+        preferences=self.root/'preferences.json'
+        with patch('augmentor_linux.dictation.location',return_value=(self.root,None,None)), \
+             patch('augmentor_linux.dictation.request') as call:
+            restore_dictation()
+            for data in ('{}','{"enabled":false}'):
+                preferences.write_text(data)
+                restore_dictation()
+            call.assert_not_called()
+            preferences.write_text('{"enabled":true}')
+            restore_dictation()
+            call.assert_called_once_with('status',timeout=90)
+
     def test_settings_use_one_service_owner_and_survive_client_close(self):
         self.service.start()
         client = select_manager()

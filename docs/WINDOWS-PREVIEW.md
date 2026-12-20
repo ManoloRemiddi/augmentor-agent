@@ -1,8 +1,8 @@
 <!-- Copyright © 2026 Manolo Remiddi · SPDX-License-Identifier: LicenseRef-Augmentor-MIT-Resale-1.0 -->
 
-# Augmentor Agent for Windows — 0.2.18 preview candidate
+# Augmentor Agent for Windows — 0.2.19 preview candidate
 
-This guide applies to the 0.2.18 installer. Check the version before using
+This guide applies to the 0.2.19 installer. Check the version before using
 these steps. For the previous release, see the [0.2.14 preview 1 guide](https://github.com/ManoloRemiddi/augmentor-agent/blob/v0.2.14-preview.1/docs/WINDOWS-PREVIEW.md).
 
 New profiles use DSH. Saved Pi selections are retained. Handy provides dictation and the
@@ -69,12 +69,13 @@ release. Do not turn off Defender, Smart App Control or organisational protectio
 
 ## Dictate into other applications
 
-Open Settings → **System dictation · Powered by Handy**. Turn on system dictation,
-choose a transcription model, review its linked terms and download it. Model files
-are separate downloads stored on your computer. Choose the microphone if needed.
-Hold **Ctrl + Space** while speaking; release to transcribe into the focused
-application. Escape or **×** cancels. You can change the shortcut or choose
-press-to-start/stop in the same settings. You can turn dictation off at any time.
+Desktop checks for a local model on first launch. If needed, review the linked
+model terms and choose **Download and enable**. A saved off setting stays off.
+Open **System dictation** in Settings. Click the test field, hold the displayed
+shortcut (normally **Ctrl + Space**) while speaking and release it. Check the
+words and repeat in a normal editor. Allow desktop microphone access in Windows
+Privacy & security if needed. You can change the microphone, shortcut, activation
+mode or turn dictation off here. Escape or **×** cancels a recording.
 
 The recording pill uses Augmentor's colours and animated circle. No separate
 Handy installation or Handy tray is needed. Physical microphone and typing into
@@ -110,14 +111,14 @@ to the person who provided this preview.
 
 ## For maintainers
 
-Preview 1 of 0.2.14 uses `release/windows/public-preview-0.2.14.json`. The 0.2.18
+Preview 1 of 0.2.14 uses `release/windows/public-preview-0.2.14.json`. The 0.2.19
 candidate uses DSH for new profiles and preserves existing DSH selections.
 It accepts Handy dictation and replies in text. Installer uploads require an
 explicit manual run with upload enabled after qualification.
 
 Build from one committed shared revision with **Windows public preview build**.
 Both architectures use hash-locked private runtimes and the explicit profile in
-`release/windows/public-preview-0.2.18.json`. Staging compiles launchers without development
+`release/windows/public-preview-0.2.19.json`. Staging compiles launchers without development
 qualification switches, seals all files, and the build verifies native public
 launcher rendering and the complete inventory before packaging. Inno compiles
 normal per-user Known Folder paths and refuses disposable qualification locations

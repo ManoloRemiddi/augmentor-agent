@@ -13,6 +13,7 @@ class DictationSettingsDialog(QDialog):
     def __init__(self,window):
         super().__init__(window);self.busy=False;self.snapshot={};self.closed=False;self.dirty=False;self.saved_revision=None;self.model_rows={}
         self.setWindowTitle('System dictation · Powered by Handy');self.resize(460,480)
+        self.activation_error = ''
         self.completed.connect(self.receive);outer=QVBoxLayout(self);scroll=QScrollArea();scroll.setWidgetResizable(True);body=QWidget();layout=QVBoxLayout(body);scroll.setWidget(body);outer.addWidget(scroll)
         # QScrollArea otherwise paints the system's white viewport beneath a
         # dark inherited label palette. Keep the hosted form on the app surface.
@@ -24,6 +25,14 @@ class DictationSettingsDialog(QDialog):
         identity.addWidget(orb);identity.addWidget(QLabel('Handy\nLocal speech-to-text, built into Augmentor'));layout.addLayout(identity)
         self.enabled=QCheckBox('Enable system dictation');layout.addWidget(self.enabled)
         self.note=QLabel('Loading…');self.note.setWordWrap(True);layout.addWidget(self.note)
+        self.check_field=QLineEdit()
+        self.check_field.setAccessibleName('Test dictation')
+        self.check_field.setClearButtonEnabled(True)
+        self.check_field.setEnabled(False)
+        layout.addWidget(self.check_field)
+        self.check_hint=QLabel()
+        self.check_hint.setWordWrap(True)
+        layout.addWidget(self.check_hint)
         layout.addWidget(QLabel('Activation shortcut'));self.shortcut=QLineEdit();layout.addWidget(self.shortcut)
         self.activation=QComboBox();self.activation.addItem('Hold to talk','push_to_talk');self.activation.addItem('Press to start / stop','toggle');layout.addWidget(self.activation)
         layout.addWidget(QLabel('Transcription model'));self.models=QComboBox();layout.addWidget(self.models)
@@ -38,7 +47,7 @@ class DictationSettingsDialog(QDialog):
         self.clipboard=QCheckBox('Leave transcription on the clipboard');layout.addWidget(self.clipboard)
         layout.addWidget(QLabel('Recordings to keep'));self.history=QSpinBox();self.history.setRange(0,100);layout.addWidget(self.history)
         self.save=QPushButton('Save dictation settings');layout.addWidget(self.save)
-        details=QLabel('Use the saved shortcut in any text field. Hold and release to dictate, or press twice in toggle mode. If macOS switches keyboards, try Ctrl+Shift+Space. Escape or × cancels.\n\nThe recording pill uses your Augmentor colours and animated circle. Model files are downloaded separately and remain on this computer.');details.setWordWrap(True);layout.addWidget(details)
+        details=QLabel('Use the saved shortcut in any text field. Hold and release to dictate, or press twice in toggle mode. Escape or × cancels.\n\nThe recording pill uses your Augmentor colours and animated circle. Model files are downloaded separately and remain on this computer.');details.setWordWrap(True);layout.addWidget(details)
         self.cancel=QPushButton('Cancel dictation');layout.addWidget(self.cancel)
         self.cancel_download=QPushButton('Cancel download');layout.addWidget(self.cancel_download)
         self.reload=QPushButton('Reload saved settings');layout.addWidget(self.reload)
@@ -58,7 +67,10 @@ class DictationSettingsDialog(QDialog):
         self.timer=QTimer(self);self.timer.setInterval(2000);self.timer.timeout.connect(self.refresh);self.timer.start()
         self.finished.connect(self.finish);self.refresh()
 
-    def finish(self,_):self.closed=True;self.timer.stop()
+    def finish(self,_):
+        self.closed=True
+        self.timer.stop()
+        self.check_field.clear()
 
     def mark_dirty(self,*_):self.dirty=True
 
@@ -97,12 +109,40 @@ class DictationSettingsDialog(QDialog):
     def receive(self,value,error):
         self.busy=False
         for item in (self.enabled,self.save,self.download,self.select,self.cancel,self.cancel_download,self.reload,self.shortcut,self.activation,self.microphone,self.language,self.translate,self.paste,self.clipboard,self.history,self.models):item.setEnabled(True)
-        if error:self.note.setText(error);return
+        if error:
+            self.check_field.setEnabled(False)
+            if self.operation=='enable':
+                self.activation_error=error
+                self.enabled.setChecked(bool(self.snapshot.get('enabled')))
+            self.note.setText(error)
+            return
         if self.operation=='settings':self.dirty=False
         self.snapshot=value['status'];s=self.snapshot.get('settings',{})
-        self.enabled.setChecked(self.snapshot['enabled']);self.note.setText(self.snapshot.get('error') or self.snapshot['phase'].replace('-',' ').capitalize()+(' · '+self.snapshot['shortcut_description'] if self.snapshot.get('shortcut_description') else ''))
+        enabled=self.snapshot['enabled']
+        self.enabled.setChecked(enabled)
+        phase=self.snapshot['phase']
+        shortcut=self.snapshot.get('shortcut_description') or s.get('shortcut','')
+        state='Configured' if phase=='ready' else phase.replace('-',' ').capitalize()
+        self.note.setText(self.snapshot.get('error') or self.snapshot.get('shortcut_warning')
+                          or state+(' · '+shortcut if shortcut else ''))
+        # Keep focus while Handy records and pastes, including during status polls.
+        testable=enabled and phase in ('ready','recording','transcribing')
+        self.check_field.setEnabled(testable)
+        self.check_field.setPlaceholderText('Test dictation here')
+        if testable:
+            instruction=(f'Press {shortcut} to start and again to stop.' if s.get('activation')=='toggle'
+                         else f'Hold {shortcut} while speaking, then release.')
+            self.check_hint.setText(f'Click the test field. {instruction} Check that your words appear. '
+                                    'This field sends nothing to chat. Handy history settings still apply.')
+        else:
+            self.check_hint.setText('Select an installed model to test dictation.' if enabled
+                                    else 'Enable system dictation to try the shortcut.')
+        if self.snapshot['enabled'] or self.operation=='enable':
+            self.activation_error=''
+        elif self.activation_error:
+            self.note.setText(self.activation_error)
         if not self.dirty:
-            self.shortcut.setText(s.get('shortcut',''))
+            self.shortcut.setText(s.get('shortcut') or self.snapshot.get('saved_shortcut',''))
             index=self.activation.findData(s.get('activation','push_to_talk'));self.activation.setCurrentIndex(max(0,index))
             self.saved_revision=self.snapshot.get('revision')
         selected=self.models.currentData() or s.get('model');self.models.clear()

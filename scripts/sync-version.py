@@ -2,6 +2,7 @@
 # Copyright © 2026 Manolo Remiddi · SPDX-License-Identifier: LicenseRef-Augmentor-MIT-Resale-1.0
 """Generate component versions from the single product release manifest."""
 import argparse
+import hashlib
 import json
 from pathlib import Path
 
@@ -36,3 +37,12 @@ if args.check and changed:
 if not args.check:
     for name in changed:
         (ROOT / name).write_text(files[name])
+else:
+    # Office copies both manifests into its source receipt. Never update the
+    # reviewed hashes automatically when regenerating release versions.
+    pins = json.loads((ROOT / 'release/office-engine-linux-wasm.json').read_text())['entryPackage']['files']
+    stale = [name for name in ('package.json', 'package-lock.json')
+             if hashlib.sha256(files[name].encode()).hexdigest() != pins['build-support/' + name]]
+    if stale:
+        raise SystemExit('Office build metadata is stale for ' + ', '.join(stale) +
+                         '. Rebuild with node scripts/build-office-entry.mjs and review the source receipt before repinning.')

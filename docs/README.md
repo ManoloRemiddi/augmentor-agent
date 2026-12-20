@@ -1,5 +1,10 @@
 <!-- Copyright © 2026 Manolo Remiddi · SPDX-License-Identifier: LicenseRef-Augmentor-MIT-Resale-1.0 -->
 
+## In development
+
+[Handy setup and physical shortcut checks](HANDY-INTEGRATION.md#desktop-setup-checks-development-branch)
+cover first launch, platform permissions and upgrade acceptance.
+
 ## 0.2.18 preview · 18 December 2026
 
 See [versions and verified downloads](PREVIEW-UPDATES.md) for Desktop and

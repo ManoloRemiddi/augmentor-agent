@@ -51,7 +51,7 @@ def main():
     with winreg.OpenKey(winreg.HKEY_LOCAL_MACHINE, r'SOFTWARE\Microsoft\Windows NT\CurrentVersion') as key:
         build = int(winreg.QueryValueEx(key, 'CurrentBuildNumber')[0])
     report = json.loads((OUT/'package/package.json').read_text(encoding='utf-8'))
-    profile = json.loads((ROOT/'release/windows/public-preview-0.2.18.json').read_text(encoding='utf-8'))
+    profile = json.loads((ROOT/'release/windows/public-preview-0.2.19.json').read_text(encoding='utf-8'))
     release = report['release']
     version = profile['previewVersion']
     installer = OUT/'package'/f'Augmentor-{version}-windows-{arch}-preview.exe'
@@ -118,11 +118,11 @@ def main():
     remove('clean')
     # Never install over an existing preview. The normal uninstaller retains user data.
     from urllib.request import urlretrieve
-    prior=OUT/'installer'/f'Augmentor-0.2.17-windows-{arch}-preview.exe'
+    prior=OUT/'installer'/f'Augmentor-0.2.18-windows-{arch}-preview.exe'
     urlretrieve('https://github.com/ManoloRemiddi/augmentor-agent/releases/download/'
-                'v0.2.17-preview.1/'+prior.name, prior)
-    pinned={'x64':'e721b7505b018b80d46109ca276bcc6f3171c8ef502b390b703c3bf4e9638836',
-            'arm64':'488930e82e7f60b5932ea0b40d1df86457bba8e5ada63b4042e8912f0ecac6e6'}
+                'v0.2.18-preview.1/'+prior.name, prior)
+    pinned={'x64':'ed322727efde6aa77e7216d459aec8afa5606d6768608842f5886fc851dcd871',
+            'arm64':'3669664bab53d3cf8ecc2f4573871c3c626cb479c5163960e37d8442ce92cfff'}
     for phase,exe in [('initial',prior),('upgrade',installer),('rollback',prior)]:
         expected=pinned[arch] if exe==prior else report['sha256']
         if digest(exe)!=expected or run(exe,OUT/'installer'/('preview-'+phase+'.log')):
