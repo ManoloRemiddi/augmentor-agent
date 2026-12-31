@@ -1,6 +1,6 @@
 <!-- Copyright © 2026 Manolo Remiddi · SPDX-License-Identifier: LicenseRef-Augmentor-MIT-Resale-1.0 -->
 
-[Task recovery and tool discovery](PROMPT-RECOVERY-REVIEW.md) covers the local implementation, live tests and limitations.
+[Task recovery and tool discovery](PROMPT-RECOVERY-REVIEW.md) covers the 0.2.19 release, privacy checks, live tests and limitations.
 
 ## 0.2.18 preview · 18 December 2026
 

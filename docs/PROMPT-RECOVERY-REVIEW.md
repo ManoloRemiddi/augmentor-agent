@@ -2,6 +2,14 @@
 
 # Task recovery and tool discovery
 
+## Public 0.2.19 preview · 31 December 2026
+
+[Debian, Windows and Browser](https://github.com/ManoloRemiddi/augmentor-agent/releases/tag/v0.2.19-preview.1) and [Apple silicon](https://github.com/ManoloRemiddi/augmentor-agent/releases/tag/v0.2.19-macos-preview.1) use the same commit, `0fd3cfad8484994276b7319c43dc4718b7791e4a`. The [validation run](https://github.com/ManoloRemiddi/augmentor-agent/actions/runs/53010451764) passed on retry. Its Debian and browser archives were byte-identical to the [release builds](https://github.com/ManoloRemiddi/augmentor-agent/actions/runs/53038870754). The Mac job exercised managed setup and verified the app signature and disk image. The [Windows job](https://github.com/ManoloRemiddi/augmentor-agent/actions/runs/53038874643) installed, upgraded and rolled back on ARM64. The x64 host OS was too old and correctly refused. Supported x64 installation, Mac Gatekeeper and live microphone insertion remain unverified for this preview.
+
+Before publication, the extracted Windows inventories matched all 66,688 x64 and 66,660 ARM64 files. All 59,206 regular Mac app files in the DMG matched the companion build archive. Symlink targets were checked separately. The review checked packaged defaults, personal paths, contact details, credential patterns and profile files, including the Linux runtime and browser extension. Matches in bundled libraries included format markers and sample credentials. No owner profile or personal credential was identified. Public attribution remains. See [verified updates](PREVIEW-UPDATES.md) for channel operation.
+
+All 16 public release assets were downloaded again and matched their original SHA-256 digests. The [site deployment](https://github.com/ManoloRemiddi/augmentoragent.com/actions/runs/53049404895) served the checked pages and signed 0.2.19 feed for all four targets. Chromium verified the installation copy handler with an isolated clipboard. The app verifier accepted the live envelope, which expires on 30 April 2027. Refresh the channel before expiry.
+
 ## 0.2.19 preview candidate · 31 December 2026
 
 Based on `c9cdf1a2`. The Debian, macOS and Windows builders check the same public config file names and SHA-256 digests in scripts/check-session-assets.py. Review those defaults when changing the shared prompt. Browser uses the matching companion.

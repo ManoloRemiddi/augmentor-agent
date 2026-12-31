@@ -1,8 +1,8 @@
 <!-- Copyright © 2026 Manolo Remiddi · SPDX-License-Identifier: LicenseRef-Augmentor-MIT-Resale-1.0 -->
 
-## 0.2.19 preview candidate · 31 December 2026
+## 0.2.19 preview · 31 December 2026
 
-[Implementation and qualification](PROMPT-RECOVERY-REVIEW.md) records the source changes on c9cdf1a2. No installed version changed. Preserve existing session snapshots, manual reasoning and fallback tool delivery.
+[Release checks and limitations](PROMPT-RECOVERY-REVIEW.md) cover both preview tags at `0fd3cfad`. New chats use common recovery guidance. Retain custom presets, existing sessions and manual reasoning choices. Bundled DSH uses immediate tools.
 
 ## 0.2.18 preview · 18 December 2026
 
