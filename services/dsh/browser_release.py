@@ -67,5 +67,36 @@ def browser_overlay(root, state):
             raise ValueError('The staged browser component changed. Repair the installation.')
     overlay = destination/'launch.json'
     replacement = dict(original[0],id='augmentor-current-browser',name=str(destination/'dist/index.js'))
-    atomic_json(overlay,[{'id':'augmentor-product-browser','disabled':True},{'insert':[replacement]}])
+    patches = [{'id':'augmentor-product-browser','disabled':True},{'insert':[replacement]}]
+    if 'agent-presets' not in patch:
+        patches.extend(preset_overlay(state/'home', destination, old))
+    atomic_json(overlay, patches)
     return ['--patch',str(overlay)]
+
+
+def preset_overlay(home, destination, receipt):
+    """Use current bundled defaults ahead of unchanged legacy presets, only for this launch."""
+    from dsh.setup import PRESETS, VERSION, digest, personal_agent_entries
+    owned = receipt.get('presets', {})
+    roles = []
+    for surface, name in PRESETS.items():
+        folder = home/'.agent-presets'/name
+        files = owned.get(name, {})
+        if all((folder/f).is_file() and (folder/f).resolve() == folder/f
+               and digest(folder/f) == files.get(f) for f in ('preset.yml', 'agent.cordis.yml')):
+            roles.append((surface, name))
+    if not roles:
+        return []
+    # Keep separate directories so a later customization cannot be shadowed
+    # by an earlier launch. Never modify the saved files or ownership receipt.
+    root = private_directory(destination/('defaults-'+'-'.join(surface for surface, _ in roles)))
+    require_directory(root)
+    if any(p.name not in dict(roles).values() for p in root.iterdir()):
+        raise ValueError('Unexpected managed preset. Review the installation.')
+    for surface, name in roles:
+        folder = private_directory(root/name)
+        require_directory(folder)
+        atomic_json(folder/'preset.yml', {'name':'Augmentor '+surface.title(),
+                    'description':'Augmentor product integration '+VERSION})
+        atomic_json(folder/'agent.cordis.yml', personal_agent_entries())
+    return [{'id':'agent-presets','config':{'default':'standard','roots':[{'path':str(root),'trust':'user'}]}}]

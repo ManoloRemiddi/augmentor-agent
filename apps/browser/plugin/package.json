@@ -6,8 +6,7 @@
   "main": "dist/index.js",
   "license": "SEE LICENSE IN LICENSE",
   "author": {
-    "name": "Manolo Remiddi",
-    "email": "manolorem@gmail.com"
+    "name": "Manolo Remiddi"
   },
   "repository": {
     "type": "git",

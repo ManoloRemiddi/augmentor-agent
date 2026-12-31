@@ -41,6 +41,9 @@ def check_public_assets(root):
     root = Path(root)
     check_session_assets(root)
     config = root/'config'
+    plugin = json.loads((root/'apps/browser/plugin/package.json').read_bytes())
+    if plugin.get('author') != {'name': 'Manolo Remiddi'}:
+        raise ValueError('Check the browser plugin author metadata for private contact details.')
     if config.is_symlink() or {p.name for p in config.iterdir()} != set(PUBLIC_CONFIG):
         raise ValueError('Unexpected public configuration contents.')
     for name, digest in PUBLIC_CONFIG.items():
