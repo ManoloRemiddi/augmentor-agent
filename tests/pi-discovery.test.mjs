@@ -1,0 +1,40 @@
+// Copyright © 2026 Manolo Remiddi · SPDX-License-Identifier: LicenseRef-Augmentor-MIT-Resale-1.0
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {planFixture} from './fixtures/plans.mjs';
+
+const names=r=>r.tools.map(t=>t.function.name);
+for(const surface of ['linux','browser'])test('DeepSeek Flash discovery and manual thinking on '+surface,async t=>{
+ const f=await planFixture(t,{discovery:true,policy:'read-only',questionMode:true});
+ const sessionId='discovery-'+surface;
+ await f.call('session.create',{sessionId,selection:f.selection,cwd:f.workspace,surface});
+ await f.prompt(sessionId,{kind:'discover',tool:'response_metrics'});
+ const [first,second,third]=f.requests;
+ assert.equal(f.requests.length,3,JSON.stringify(f.requests.map(r=>[names(r),r.messages.at(-1)])));
+ assert(names(first).includes('tool_search'),names(first).join());
+ assert(!names(first).includes('response_metrics'));
+ assert.match(JSON.stringify(first.messages),/Available on demand via tool_search: [^"]*response_metrics/);
+ assert.equal(first.thinking?.type,'enabled');
+ assert(names(second).includes('response_metrics'),JSON.stringify(second.messages.at(-1)));
+ assert.match(JSON.stringify(third.messages.at(-1)),/responses/);
+ assert(names(first).includes('home_cancel'));
+ if(surface==='linux')assert(names(first).includes('linux_desktop_stop'));
+ else assert(!names(first).some(n=>['bash','read','write','edit','find','grep','ls','codemode'].includes(n)));
+ await f.stop();await f.start();
+ const cold=f.requests.length;
+ await f.prompt(sessionId,{kind:'discover',tool:'response_metrics'});
+ assert(names(f.requests[cold]).includes('tool_search'));
+ assert.match(JSON.stringify(f.requests.at(-1).messages.at(-1)),/responses/);
+ assert(!names(f.requests.at(-1)).includes('home_request'));
+ await f.call('session.selectModel',{sessionId,provider:'fixture',model:'standard'});
+ await f.prompt(sessionId,{kind:'read'});
+ assert(names(f.requests.at(-1)).includes('home_request'));
+ assert(!names(f.requests.at(-1)).includes('tool_search'));
+ await f.call('session.selectModel',{sessionId,...f.selection});
+ await f.call('session.selectReasoning',{sessionId,mode:'manual',thinkingLevel:'off',expectedRevision:0});
+ await f.prompt(sessionId,{kind:'discover',tool:'home_request',args:{prompt:'test'}});
+ assert.equal(f.requests.at(-1).thinking?.type,'disabled');
+ assert(!names(f.requests.at(-3)).includes('home_request'));
+ assert(names(f.requests.at(-2)).includes('home_request'));
+ assert.match(JSON.stringify(f.requests.at(-1).messages.at(-1)),/Read-only chat/);
+});

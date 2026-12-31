@@ -18,6 +18,7 @@ ROLES=set(setup.PRESETS.values())
 ADAPTERS={f'adapters/{name}/index.mjs' for name in (
     'dsh-product','dsh-memory','dsh-home-client','dsh-execution',
     'dsh-response-metrics','dsh-desktop','dsh-context-budget')}
+ADAPTERS.add('adapters/dsh-execution/discovery.mjs')
 STRING='tag:yaml.org,2002:str'
 LIMIT=4*1024**2
 

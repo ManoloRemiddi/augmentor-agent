@@ -1,8 +1,8 @@
 <!-- Copyright © 2026 Manolo Remiddi · SPDX-License-Identifier: LicenseRef-Augmentor-MIT-Resale-1.0 -->
 
-# Augmentor Agent for Windows — 0.2.18 preview candidate
+# Augmentor Agent for Windows — 0.2.19 preview candidate
 
-This guide applies to the 0.2.18 installer. Check the version before using
+This guide applies to the 0.2.19 installer. Check the version before using
 these steps. For the previous release, see the [0.2.14 preview 1 guide](https://github.com/ManoloRemiddi/augmentor-agent/blob/v0.2.14-preview.1/docs/WINDOWS-PREVIEW.md).
 
 New profiles use DSH. Saved Pi selections are retained. Handy provides dictation and the
@@ -110,14 +110,14 @@ to the person who provided this preview.
 
 ## For maintainers
 
-Preview 1 of 0.2.14 uses `release/windows/public-preview-0.2.14.json`. The 0.2.18
+Preview 1 of 0.2.14 uses `release/windows/public-preview-0.2.14.json`. The 0.2.19
 candidate uses DSH for new profiles and preserves existing DSH selections.
 It accepts Handy dictation and replies in text. Installer uploads require an
 explicit manual run with upload enabled after qualification.
 
 Build from one committed shared revision with **Windows public preview build**.
 Both architectures use hash-locked private runtimes and the explicit profile in
-`release/windows/public-preview-0.2.18.json`. Staging compiles launchers without development
+`release/windows/public-preview-0.2.19.json`. Staging compiles launchers without development
 qualification switches, seals all files, and the build verifies native public
 launcher rendering and the complete inventory before packaging. Inno compiles
 normal per-user Known Folder paths and refuses disposable qualification locations

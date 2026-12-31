@@ -15,7 +15,7 @@ import {pythonExecutable} from '../../dist/platform/src/index.js';
 import {privateDir,atomicJson} from '../../dist/runtime/src/storage.js';
 import {desktopJobPeer} from './desktop-job-peer.mjs';
 export async function until(fn,label,ms=15000){const end=Date.now()+ms;while(Date.now()<end){if(await fn())return;await delay(25);}throw Error('Plan fixture timeout: '+label);}
-export async function planFixture(t,{policy='danger-full-access',goalMode,jobMode,desktopMode,questionMode=false,planMode=false,permissionMode=false,forcePrompt=false,voiceMode,metricsMode=false,attachmentMode=false,localRouteMode}={}){
+export async function planFixture(t,{policy='danger-full-access',discovery=false,goalMode,jobMode,desktopMode,questionMode=false,planMode=false,permissionMode=false,forcePrompt=false,voiceMode,metricsMode=false,attachmentMode=false,localRouteMode}={}){
  // The resolved per-user Darwin temp path can push shared-state/dual-memory.sock
  // beyond sockaddr_un. Keep a private mkdtemp profile under the short system root.
  // Keep durable fixtures off the hosted Windows system volume. Use one
@@ -37,6 +37,12 @@ export async function planFixture(t,{policy='danger-full-access',goalMode,jobMod
   res.writeHead(200,{'content-type':'text/event-stream'});
   const send=(delta,finish=null)=>res.write('data: '+JSON.stringify({id:'plan-fixture',object:'chat.completion.chunk',model:'plan-fixture',choices:[{index:0,delta,finish_reason:finish}]})+'\n\n');
   const last=body.messages.at(-1),proposal=body.messages.findLast(m=>m.role==='assistant'&&m.tool_calls?.length),toolName=proposal?.tool_calls?.at(-1)?.function?.name;
+  if(discovery&&op.kind==='discover'){
+   const name=last?.role!=='tool'?'tool_search':toolName==='tool_search'?op.tool:null;
+   if(name)send({role:'assistant',tool_calls:[{index:0,id:'probe-'+requests.length,type:'function',function:{name,arguments:JSON.stringify(name==='tool_search'?{query:op.tool,limit:1}:op.args??{})}}]},'tool_calls');
+   else send({role:'assistant',content:'Probe finished.'},'stop');
+   res.end('data: [DONE]\n\n');return;
+  }
   if(attachmentMode&&op.kind==='read-attachment'){
    if(last?.role!=='tool'){
     const text=body.messages.filter(m=>m.role==='user').flatMap(m=>typeof m.content==='string'?[m.content]:m.content?.filter(p=>p.type==='text').map(p=>p.text)??[]).findLast(text=>text.includes('Attached files (read their exact contents using the file tools):'));
@@ -129,8 +135,8 @@ export async function planFixture(t,{policy='danger-full-access',goalMode,jobMod
   else send({role:'assistant',content:'Synthetic planning reply. The tools report progress without verifying task completion.'},'stop');
   res.end('data: [DONE]\n\n');
  });model.listen(0,'127.0.0.1');await once(model,'listening');
- const selection={provider:'fixture',model:'plan-fixture'};
- atomicJson(join(config,'agent','models.json'),{providers:{fixture:{api:'openai-completions',baseUrl:'http://127.0.0.1:'+model.address().port+'/v1',apiKey:'synthetic-plan-key',models:[{id:selection.model,name:'Synthetic planning provider',reasoning:false,input:desktopMode&&!desktopMode.textOnly?['text','image']:['text'],contextWindow:131072,maxTokens:2048}]}}});
+ const selection={provider:'fixture',model:discovery?'deepseek-flash':'plan-fixture'};
+ atomicJson(join(config,'agent','models.json'),{providers:{fixture:{api:'openai-completions',baseUrl:'http://127.0.0.1:'+model.address().port+'/v1',apiKey:'synthetic-plan-key',models:[{id:selection.model,name:'Synthetic planning provider',reasoning:discovery,...(discovery?{compat:{thinkingFormat:'deepseek',requiresReasoningContentOnAssistantMessages:true}}:{}),input:desktopMode&&!desktopMode.textOnly?['text','image']:['text'],contextWindow:131072,maxTokens:2048},...(discovery?[{id:'standard',name:'Standard fixture',reasoning:false,input:['text'],contextWindow:131072,maxTokens:2048}]:[])]}}});
  atomicJson(join(config,'settings.json'),{revision:0,defaultPreset:policy,pinned:[],hidden:[],defaultModel:selection,observation:{capturePayloads:true}});
  const env=Object.fromEntries(Object.entries(process.env).filter(([k])=>!/^(AUGMENTOR_|DSH_|PI_)/.test(k)));
  Object.assign(env,{HOME:root,XDG_CONFIG_HOME:join(root,'xdg-config'),XDG_STATE_HOME:join(root,'xdg-state'),XDG_DATA_HOME:join(root,'xdg-data'),XDG_CACHE_HOME:join(root,'xdg-cache'),XDG_RUNTIME_DIR:runtime,AUGMENTOR_PI_CONFIG:config,AUGMENTOR_PI_STATE:state,AUGMENTOR_SHARED_STATE:join(root,'shared-state'),AUGMENTOR_SHARED_DATA:join(root,'shared-data'),AUGMENTOR_PI_LINUX_TOOLS:desktopMode||questionMode?'1':'0',AUGMENTOR_DESKTOP_NO_AUTOSTART:'1',AUGMENTOR_HARNESS:'1',PI_OFFLINE:'1'});

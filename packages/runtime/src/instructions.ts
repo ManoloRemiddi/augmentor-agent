@@ -6,7 +6,7 @@ import type {SessionManager} from '@earendil-works/pi-coding-agent';
 export const APPLICATION_INSTRUCTIONS_TYPE='augmentor/application-instructions-v1';
 export const PERSONA_LIMIT=32768;
 const CAPABILITY_LIMIT=4096;
-export const APPLICATION_CAPABILITY_GUIDANCE='Augmentor capability boundary: Use only tools actually registered in this conversation. A tool or service mentioned in the shared persona is not registered or connected by that mention. Report a missing capability instead of inventing its result or bypassing its consent boundary. Optional tools such as response_metrics may be absent; never substitute another conversation’s observations or manufacture a measurement. Tool grants, current permission policy, selected model, workspace/role restrictions and explicit user instructions remain authoritative. Browser-only tools do not grant filesystem, shell or general desktop authority.';
+export const APPLICATION_CAPABILITY_GUIDANCE='Augmentor capability boundary: Use only tools actually registered in this conversation. Check availability before claiming a capability. A disconnected tool rules out that route alone. Respect tool grants, consent, workspace and role limits. Browser tools grant no shell or desktop rights. Never invent results or substitute observations from another conversation.';
 export interface ApplicationInstructions {
  version:1;
  source:'config/agent-persona.md';

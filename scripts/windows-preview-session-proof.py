@@ -27,7 +27,7 @@ from lifecycle.windows_preparation import WindowsPreparation
 import windows_supervisor as owner
 work=Path(os.environ['LOCALAPPDATA'])/'Augmentor'
 state=owner.managed_directory()
-expected = {'clean':'0.2.18','initial':'0.2.17','upgrade':'0.2.18','rollback':'0.2.17'}
+expected = {'clean':'0.2.19','initial':'0.2.18','upgrade':'0.2.19','rollback':'0.2.18'}
 assert release['version']==expected[phase] and release['customerDistribution'] is True
 if phase in ('clean','upgrade'):
     status = json.loads(subprocess.check_output([

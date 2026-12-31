@@ -1,5 +1,9 @@
 <!-- Copyright © 2026 Manolo Remiddi · SPDX-License-Identifier: LicenseRef-Augmentor-MIT-Resale-1.0 -->
 
+## Tool delivery in the 0.2.19 preview
+
+The shared [catalogue](../packages/contracts/src/tool-catalogue.ts) classifies optional product definitions. Each existing runtime owns its registry, permissions and turn loop. Pi uses SDK search. Modern DSH uses request headers on supported routes. Codex and older DSH retain their own tool delivery. See [qualification and limits](PROMPT-RECOVERY-REVIEW.md).
+
 [Compacted file relocation paths](HARNESS-DSH-MIGRATION-PILOT.md#compacted-file-relocation-paths--october-17)
 correct the preceding missing-hint case. Verified, scoped former locations survive
 several moves and post-move branches while saved summaries stay unchanged.

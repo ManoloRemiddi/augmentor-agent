@@ -1,5 +1,9 @@
 <!-- Copyright © 2026 Manolo Remiddi · SPDX-License-Identifier: LicenseRef-Augmentor-MIT-Resale-1.0 -->
 
+## Task recovery and tool discovery
+
+After the TypeScript build, run `node --test tests/pi-discovery.test.mjs tests/pi-reasoning.test.mjs tests/dsh-discovery.test.mjs`. Set `DSH_INSTALL_ROOT` to an isolated DSH 0.2.0-rc.2 installation for its two native adapter tests. Other versions skip those cases. The tests use local synthetic providers. See [separate live evidence](../docs/PROMPT-RECOVERY-REVIEW.md).
+
 [Registered DSH projects are now imported and grouped](../docs/HARNESS-PROJECTS-MIGRATED-2026-10-19.md):
 **29 workspaces / nine Metafolders / 106 source conversations represented** in the
 actual pilot, 105 newly added and the earlier import/continuation preserved.

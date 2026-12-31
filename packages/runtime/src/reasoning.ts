@@ -37,6 +37,14 @@ export function reasoningConfig(value:unknown):ReasoningConfig {
  return {enabled:v.enabled,textOnly:v.textOnly,presets:[...v.presets],routes};
 }
 
+// A request default only. Never rewrite a saved level, manual override or route.
+export function thinkingRoute(config: ReasoningConfig, model: Model<any>, saved: SavedReasoning): ReasoningRoute | undefined {
+ const configured=config.routes.find(r=>r.provider===model.provider&&r.model===model.id);
+ if(configured || saved.revision || saved.thinkingLevel!=='off' || model.id!=='deepseek-flash' ||
+    !getSupportedThinkingLevels(model).includes('high')) return configured;
+ return {provider:model.provider,model:model.id,efforts:{off:'high',low:'high',medium:'high',high:'high'}};
+}
+
 /** Compose the public request seam after SessionManager/virtual-model routing.
  * Request-only filtering never changes native entries or global tool state.
  */
@@ -70,7 +78,7 @@ export class PiReasoning {
    let choice:Classification=batch.length?classify(input,{hasMedia:batch.some(x=>x.media),previousTier:this.previousTier}):{tier:atLeast(this.previousTier??'high','medium'),reason:'agent-continuation',family:'general',textOnly:false};
    if(this.failedTool)choice={tier:'high',reason:'tool-failure-quality-floor',family:'general',textOnly:false};
    this.failedTool=false;this.previousTier=choice.tier;
-   const route=this.config.routes.find(r=>r.provider===model.provider&&r.model===model.id);
+   const route=thinkingRoute(this.config,model,this.saved);
    const inactive=this.saved.mode==='manual'?'manual-override':!this.config.enabled?'policy-disabled':!this.config.presets.includes(this.preset)?'preset-excluded':!route?'unmapped-model':undefined;
    const level=inactive?base:route!.efforts[choice.tier];requireThinking(model,level);
    const protocol=context.tools?.some(tool=>['run_code','resonant_voice_reply','codemode'].includes(tool.name))||context.messages.some(message=>message.role==='system'&&Object.keys(message.sections??{}).some(key=>/ptc|structured|protocol/i.test(key)));

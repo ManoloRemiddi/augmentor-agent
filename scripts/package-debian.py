@@ -224,7 +224,7 @@ def build(output):
             (app/'scripts'/name).unlink(missing_ok=True)
         for name in ('desktop-capabilities.json', 'desktop-capabilities.LICENSE'):
             copy(ROOT / 'release/dsh' / name, app / 'release/dsh' / name)
-        runpy.run_path(str(Path(__file__).with_name('check-session-assets.py')))['check_session_assets'](app)
+        runpy.run_path(str(Path(__file__).with_name('check-session-assets.py')))['check_public_assets'](app)
         subprocess.run([sys.executable,str(ROOT/'scripts/stage-handy.py'),str(app)],check=True)
         node_runtime(app, configuration, cache)
         if (os.path.lexists(app/office_engine.ENGINE) or (app/'licenses/office-engine').exists()

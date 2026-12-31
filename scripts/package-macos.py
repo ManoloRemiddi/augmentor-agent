@@ -183,7 +183,7 @@ def main():
     project = resources/'app'
     for name in ('dist','apps/native','apps/browser','apps/harness','scripts','services','adapters','config','docs','licenses','LICENSE','README.md','release/product.json','release/macos.json','release/macos-requirements.txt','release/dsh'):
         copy(ROOT/name, project/name)
-    runpy.run_path(str(Path(__file__).with_name('check-session-assets.py')))['check_session_assets'](project)
+    runpy.run_path(str(Path(__file__).with_name('check-session-assets.py')))['check_public_assets'](project)
     subprocess.run([sys.executable,str(ROOT/'scripts/stage-handy.py'),str(project)],check=True)
     if args.source_notices:
         source_report = json.loads((args.source_notices/'manifest.json').read_text())

@@ -38,3 +38,18 @@ test('unsupported routes fail before a provider can dispatch; config and saved l
  const f=fixture({policy:{...config,routes:[{provider:'fixture',model:'reasoning',efforts:{off:'off',low:'low',medium:'medium',high:'max'}}]}});f.admit('Implement a migration');await assert.rejects(f.request(),/does not support thinking max/);assert.equal(f.events.length,0);f.adapter.dispose();
  assert.throws(()=>reasoningConfig({...config,routes:[...config.routes,...config.routes]}),/Duplicate/);assert.throws(()=>reasoningConfig({...config,presets:['unknown']}),/Invalid/);assert.throws(()=>savedReasoning({revision:1,mode:'manual',thinkingLevel:'automatic'}),/supported/);assert.equal(savedReasoning(undefined,'high').thinkingLevel,'high');
 });
+
+test('Flash uses thinking only as a supported default and respects explicit routes and policy',async()=>{
+ const flash={...model,id:'deepseek-flash'};
+ const defaults={...config,routes:[]};
+ for(const [policy,mode,revision,expected] of [
+  [defaults,'adaptive',0,'high'],[defaults,'manual',0,'off'],[defaults,'adaptive',1,'off'],
+  [{...defaults,enabled:false},'adaptive',0,'off'],[{...defaults,presets:[]},'adaptive',0,'off'],
+  [{...defaults,routes:[{...config.routes[0],model:flash.id,efforts:{off:'off',low:'off',medium:'off',high:'off'}}]},'adaptive',0,'off']
+ ]){
+  const f=fixture();f.adapter.begin(policy,{revision,mode,thinkingLevel:'off'});f.admit('Check the workspace.');
+  assert.equal((await f.request('off',flash)).thinkingLevel,expected);
+ }
+ const f=fixture();f.adapter.begin(defaults,{revision:0,mode:'adaptive',thinkingLevel:'off'});
+ assert.equal((await f.request('off',{...flash,reasoning:false})).thinkingLevel,'off');
+});

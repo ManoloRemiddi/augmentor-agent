@@ -8,7 +8,7 @@ and support DSH and Pi. Linux, macOS and Windows share the application source. T
 installation and feature limits.
 This repository maintains both interfaces and their harness adapters.
 
-New profiles in the 0.2.18 Linux, Windows and Apple silicon Mac packages use DSH. Saved engine selections take priority.
+New profiles in the 0.2.19 Linux, Windows and Apple silicon Mac packages use DSH. Saved engine selections take priority.
 Existing DSH users can keep their setup. The [Mac installation guide](docs/MACOS-PREVIEW.html)
 covers Apple silicon, first-launch approval and manual browser setup.
 For published versions and checksums, see [Releases](https://github.com/ManoloRemiddi/augmentor-agent/releases).
@@ -51,7 +51,7 @@ Select the version in Settings for [update checks and verified downloads](docs/P
 Weekly checks are optional. Older installations need one manual upgrade.
 
 
-For the 0.2.18 candidate on Debian 13 amd64, use the matching
+For the 0.2.19 candidate on Debian 13 amd64, use the matching
 [Debian packages and Browser extension](docs/LINUX-PACKAGES.md). The same
 guide covers migration from the [legacy complete installer](docs/COMPLETE-INSTALL.md)
 and paired rollback. For new setups see the
@@ -91,7 +91,7 @@ distro coverage, macOS/Windows backends and public browser/OS downloads.
 ## Desktop features
 
 Use Handy to dictate prompts. The agent replies in text. Spoken replies and
-hands-free conversation are paused in the 0.2.18 candidate.
+hands-free conversation are paused in the 0.2.19 candidate.
 
 Other accumulated work includes [skins and appearance](docs/SKINS.md),
 [second-window behavior](docs/SECOND-WINDOW.md), configurable shortcuts,

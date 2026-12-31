@@ -43,6 +43,7 @@ def personal_agent_entries(family=LEGACY_DSH):
         {'id':'augmentor-memory','name':str(ROOT/'adapters/dsh-memory/index.mjs')},
         {'id':'augmentor-home-client','name':str(ROOT/'adapters/dsh-home-client/index.mjs')},
         {'id':'augmentor-execution','name':str(ROOT/'adapters/dsh-execution/index.mjs')},
+        *([{'id':'augmentor-discovery','name':str(ROOT/'adapters/dsh-execution/discovery.mjs')}] if family==MODERN_DSH else []),
         {'id':'augmentor-response-metrics','name':str(ROOT/'adapters/dsh-response-metrics/index.mjs')},
         {'id':'command-goal','name':'@deepseek-ai/dsh-command-goal'},
         {'id':'tool-pwsh' if sys.platform=='win32' else 'tool-bash',

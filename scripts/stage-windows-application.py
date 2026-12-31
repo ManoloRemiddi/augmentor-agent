@@ -75,7 +75,7 @@ def main():
             shutil.copytree(source, destination, dirs_exist_ok=True,
                 ignore=shutil.ignore_patterns('__pycache__', '*.pyc', '.git', 'node_modules', 'test', 'tests'))
         else: shutil.copy2(source, destination)
-    runpy.run_path(str(Path(__file__).with_name('check-session-assets.py')))['check_session_assets'](target)
+    runpy.run_path(str(Path(__file__).with_name('check-session-assets.py')))['check_public_assets'](target)
     import importlib.util
     spec=importlib.util.spec_from_file_location('handy_stage',ROOT/'scripts/stage-handy.py')
     handy=importlib.util.module_from_spec(spec);spec.loader.exec_module(handy)
@@ -90,7 +90,7 @@ def main():
     (target/'licenses/Windows-installation-terms.txt').write_text(terms,encoding='utf-8-sig')
     product = json.loads((ROOT/'release/product.json').read_text(encoding='utf-8'))
     revision = subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=ROOT, text=True).strip()
-    profile = json.loads((ROOT/'release/windows/public-preview-0.2.18.json').read_text(encoding='utf-8')) if args.public_preview else {
+    profile = json.loads((ROOT/'release/windows/public-preview-0.2.19.json').read_text(encoding='utf-8')) if args.public_preview else {
         'qualificationStatus': 'development-candidate', 'customerDistribution': False, 'windowsHarness': 'supervisor/1'}
     if args.public_preview and (product['version'] != profile['previewVersion'] or product.get('spokenReplies') is not False):
         raise ValueError('Public preview and product settings disagree.')
